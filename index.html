@@ -1,0 +1,1581 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<title>艇王への軌跡｜ボートレーサー育成シミュレーション</title>
+<style>
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%}
+body{background:#04070c;color:#eaf4ff;font-family:"Hiragino Kaku Gothic ProN","Hiragino Sans","Yu Gothic UI","Meiryo",system-ui,sans-serif;-webkit-font-smoothing:antialiased}
+button{font-family:inherit}
+#game{position:relative;margin:0 auto;width:100%;max-width:540px;height:100dvh;display:flex;flex-direction:column;overflow:hidden;background:#07101c;box-shadow:0 0 70px rgba(0,0,0,.8)}
+@media (min-width:760px){#game{height:min(100dvh,920px);margin-top:max(0px,calc((100dvh - 920px)/2));border-radius:18px;border:1px solid #1d3b5a}}
+#bgLayer{position:absolute;inset:0;z-index:0}
+.bgimg{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.bgfall{position:absolute;inset:0}
+.bgf-academy{background:linear-gradient(180deg,#f7c89b,#bfd9ee 42%,#4a7fb5)}
+.bgf-academy::after{content:"";position:absolute;left:0;right:0;bottom:0;height:30%;background:repeating-linear-gradient(180deg,rgba(255,255,255,.12) 0 2px,transparent 2px 18px)}
+.bgf-stadium{background:linear-gradient(180deg,#0a1f3d,#103a66 55%,#0c2c4e)}
+.bgf-stadium::after{content:"";position:absolute;left:0;right:0;bottom:0;height:46%;background:repeating-linear-gradient(180deg,rgba(120,220,255,.10) 0 2px,transparent 2px 16px)}
+.bgf-pit{background:linear-gradient(180deg,#232b35,#161c24 60%,#10151c)}
+.bgf-pit::after{content:"";position:absolute;inset:0;background:repeating-linear-gradient(135deg,rgba(255,210,80,.05) 0 14px,transparent 14px 44px)}
+.bgf-podium{background:radial-gradient(circle at 50% 26%,#ffe9a3,#e8b64b 35%,#7c5a18 75%,#3c2c0c)}
+.bgf-result{background:linear-gradient(180deg,#0b1626,#0a1220)}
+.bgf-ending{background:linear-gradient(180deg,#ff9d6c,#c4567c 45%,#3b2d63)}
+#vig{position:absolute;inset:0;z-index:1;pointer-events:none;background:radial-gradient(ellipse at 50% 30%,transparent 55%,rgba(2,6,12,.55))}
+#topbar{position:relative;z-index:6;display:flex;flex-wrap:wrap;gap:4px 7px;align-items:center;padding:7px 10px;background:linear-gradient(180deg,rgba(5,12,22,.95),rgba(5,12,22,.55) 75%,transparent);font-size:11.5px;min-height:18px}
+#topbar b{font-size:12.5px}
+.chip{background:rgba(16,36,58,.85);border:1px solid #29486b;border-radius:99px;padding:2px 8px;white-space:nowrap}
+.chip.warn{border-color:#a33;color:#ff9a8d}
+.cbar{display:inline-block;width:52px;height:8px;background:#0b1828;border-radius:99px;overflow:hidden;vertical-align:-1px;border:1px solid #29486b}
+.cbar i{display:block;height:100%}
+#stage{position:relative;z-index:2;flex:1;min-height:96px;display:flex;align-items:flex-end;justify-content:center;gap:2%;padding:0 3%;overflow:hidden}
+.chara{position:relative;height:97%;max-height:400px;aspect-ratio:3/4;filter:drop-shadow(0 8px 16px rgba(0,0,0,.55));display:flex;align-items:flex-end;justify-content:center}
+.chara img{width:100%;height:100%;object-fit:contain;object-position:bottom}
+.ph{width:86%;height:90%;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;background:linear-gradient(180deg,#274a6f,#13283f);border:1px solid #3a608a;border-radius:46% 46% 16px 16px/34% 34% 16px 16px}
+.ph .pi{font-size:44px;font-weight:800;color:#bcd8f2;text-shadow:0 2px 8px rgba(0,0,0,.6)}
+.ph .pem{font-size:20px;opacity:.8}
+.hid{display:none!important}
+.namechip{position:absolute;left:50%;bottom:4px;transform:translateX(-50%);background:rgba(5,14,24,.85);border:1px solid #3a608a;border-radius:8px;padding:2px 10px;font-size:11px;white-space:nowrap}
+#panel{position:relative;z-index:7;background:linear-gradient(180deg,rgba(10,20,34,.96),rgba(7,14,25,.99));border-top:1px solid #24486d;display:flex;flex-direction:column;max-height:62%;min-height:240px;box-shadow:0 -8px 30px rgba(0,0,0,.45)}
+#textbox{padding:12px 14px 6px;overflow-y:auto;flex:1;font-size:14px;line-height:1.8}
+#textbox p{margin:0 0 .6em}
+#textbox h2,#textbox h3{margin:.2em 0 .5em}
+#menu{padding:8px 12px calc(12px + env(safe-area-inset-bottom));display:grid;gap:8px;grid-template-columns:1fr}
+#menu.g2{grid-template-columns:1fr 1fr}
+.btn{appearance:none;border:1px solid #2d527a;border-radius:13px;background:linear-gradient(180deg,#15314e,#0e2238);color:#eaf4ff;padding:12px;font-size:14px;font-weight:700;text-align:center;line-height:1.35;cursor:pointer;transition:transform .06s}
+.btn small{display:block;font-weight:500;font-size:11px;color:#9fc0dd;margin-top:2px}
+.btn:active{transform:scale(.97)}
+.btn:disabled{opacity:.4}
+.btn.pri{background:linear-gradient(180deg,#2bb6d8,#177ea0);border-color:#5cd6f2;color:#04131c}
+.btn.pri small{color:#073445}
+.btn.gold{background:linear-gradient(180deg,#ffd35c,#d99a1f);border-color:#ffe49a;color:#241700}
+.btn.warn2{background:linear-gradient(180deg,#b8423a,#7e2a25);border-color:#e07a6f}
+.btn.sub{padding:8px;font-size:12px;background:rgba(13,30,48,.7)}
+.btn.next{padding:7px;font-size:13px;background:rgba(13,30,48,.6)}
+.btn.big{padding:18px;font-size:17px}
+.cls{display:inline-block;border-radius:6px;padding:1px 7px;font-size:11px;font-weight:800;vertical-align:1px}
+.cls-A1{background:linear-gradient(180deg,#ffd35c,#d99a1f);color:#241700}
+.cls-A2{background:linear-gradient(180deg,#e8eef4,#aab8c6);color:#15202c}
+.cls-B1{background:linear-gradient(180deg,#58a7ff,#2a6fd0);color:#fff}
+.cls-B2{background:#39495c;color:#cfdef0}
+.cls-養成,.cls-訓練生{background:#3a5a3f;color:#d7f0da}
+.gb{display:inline-block;border-radius:5px;padding:1px 7px;font-size:11px;font-weight:800;color:#fff;vertical-align:1px}
+.gb-SG{background:#d9342b}.gb-G1{background:#7a3ce8}.gb-G2{background:#1f6fd6}.gb-G3{background:#1f9e5a}.gb-PG1{background:#e0518f}.gb-ip{background:#5b7287}.gb-VS{background:#e98f3c}
+.bcn{display:inline-flex;align-items:center;justify-content:center;width:22px;height:22px;border-radius:5px;font-weight:800;font-size:13px;border:1px solid rgba(0,0,0,.35)}
+.tbl{width:100%;border-collapse:collapse;margin:.5em 0;font-size:12.5px}
+.tbl td{border-bottom:1px solid #1d3b5a;padding:6px;text-align:center}
+.tbl .tl{text-align:left}
+.tbl .hd td{color:#8fb4d4;font-size:11px;border-bottom:1px solid #2d527a}
+.tbl tr.me td{background:rgba(46,180,220,.13);box-shadow:inset 3px 0 0 #37d2e8}
+.lanewrap{background:linear-gradient(180deg,#0d2c4e,#0a223c);border:1px solid #1f4a74;border-radius:12px;padding:8px;margin-bottom:8px}
+.lane{position:relative;height:32px;border-bottom:1px dashed rgba(140,210,255,.18)}
+.lane:last-child{border-bottom:none}
+.lane::after{content:"🏁";position:absolute;right:2px;top:6px;font-size:12px;opacity:.55}
+.bchip{position:absolute;left:2px;top:4px;width:24px;height:24px;border-radius:6px;border:1px solid;display:flex;align-items:center;justify-content:center;font-weight:800;font-size:13px;transition:left 2.4s cubic-bezier(.25,.75,.35,1);z-index:2}
+.lname{position:absolute;left:34px;top:7px;font-size:11.5px;color:#cfe6f7;text-shadow:0 1px 3px #000}
+.stwrap{text-align:center}
+.stt{font-weight:800;margin:.3em 0 .7em;font-size:15px}
+.meter{position:relative;height:54px;border-radius:12px;overflow:hidden;border:1px solid #3a608a;background:#0a1726;margin:0 2px 8px;display:flex}
+.mzF{width:16.67%;background:linear-gradient(180deg,#7e2a25,#5a1d19)}
+.mzG{width:66.66%;background:linear-gradient(180deg,#155a40,#0d3a2a)}
+.mzL{width:16.67%;background:linear-gradient(180deg,#6b5a14,#4a3e0d)}
+.needle{position:absolute;top:0;bottom:0;width:4px;background:#fff;box-shadow:0 0 10px #7fe9ff;left:0}
+.mticks{position:absolute;left:0;right:0;bottom:2px;display:flex;justify-content:space-between;padding:0 6px;font-size:10px;color:#bcd8f2}
+.srow{display:flex;align-items:center;gap:8px;margin:5px 0}
+.sl{width:64px;font-size:12px;color:#a9c6e0}
+.srk{width:26px;text-align:center;font-weight:800;font-size:13px}
+.rk-SS{color:#ffd35c}.rk-S{color:#ffab4d}.rk-A{color:#ff7a8a}.rk-B{color:#58c7f0}.rk-C{color:#6fe3a1}.rk-D{color:#9fb3c8}.rk-E{color:#7a8aa0}.rk-F{color:#5d6c7e}
+.bar{flex:1;height:9px;background:#0b1828;border:1px solid #29486b;border-radius:99px;overflow:hidden}
+.bar i{display:block;height:100%;background:linear-gradient(90deg,#2bb6d8,#7fe9ff)}
+.sv{width:30px;text-align:right;font-size:12px;color:#cfe6f7}
+input[type=text],input:not([type]),select,textarea{width:100%;background:#0b1c2e;color:#eaf4ff;border:1px solid #2d527a;border-radius:10px;padding:10px;font-size:14px;font-family:inherit;margin:2px 0 6px}
+textarea{min-height:110px;font-size:11px;word-break:break-all}
+.flab{display:block;font-size:11.5px;color:#8fb4d4;margin-top:6px}
+.segwrap{display:flex;gap:6px;flex-wrap:wrap;margin:2px 0 4px}
+.segb{flex:1;min-width:70px;padding:9px 4px;border-radius:10px;border:1px solid #2d527a;background:#0b1c2e;color:#cfe6f7;font-size:12.5px;font-weight:700}
+.segb.on{background:linear-gradient(180deg,#2bb6d8,#177ea0);color:#04131c;border-color:#5cd6f2}
+.mback{position:fixed;inset:0;z-index:50;background:rgba(2,6,12,.72);display:flex;align-items:center;justify-content:center;padding:18px;backdrop-filter:blur(3px)}
+.mcard{width:100%;max-width:440px;max-height:84dvh;overflow:auto;background:linear-gradient(180deg,#11253c,#0a1726);border:1px solid #2d527a;border-radius:16px;padding:16px}
+.mbtns{display:grid;gap:8px;margin-top:10px}
+.title{text-align:center;padding:14px 0 6px}
+.tlogo1{font-size:34px;font-weight:900;letter-spacing:.08em;background:linear-gradient(180deg,#fff,#7fd6ff 55%,#1f8cc7);-webkit-background-clip:text;background-clip:text;color:transparent;filter:drop-shadow(0 3px 10px rgba(63,180,230,.45))}
+.tlogo2{font-size:11px;letter-spacing:.5em;color:#7fb6d8;margin-top:2px}
+.tsub{font-size:12.5px;color:#cfe6f7;margin-top:10px}
+.warn{color:#ff9a8d}.ok{color:#6fe3a1}.imp{color:#ffd35c;font-weight:800}.dim{color:#8fa9c2}.small{font-size:11.5px}
+.evt{color:#7fe9ff;font-weight:800;letter-spacing:.2em}
+.champflash{font-size:54px;text-align:center;animation:pop .7s ease}
+@keyframes pop{0%{transform:scale(.2);opacity:0}60%{transform:scale(1.25)}100%{transform:scale(1)}}
+.shogo{margin-top:10px;text-align:center;font-size:16px;border:1px solid rgba(255,211,92,.4);border-radius:12px;padding:10px;background:rgba(255,211,92,.08)}
+hr.sep{border:none;border-top:1px solid #1d3b5a;margin:.6em 0}
+@media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+</style>
+</head>
+<body>
+<div id="game">
+  <div id="bgLayer"></div>
+  <div id="vig"></div>
+  <div id="topbar"></div>
+  <div id="stage"></div>
+  <div id="panel">
+    <div id="textbox"></div>
+    <div id="menu"></div>
+  </div>
+  <div id="modalRoot"></div>
+</div>
+<script>
+"use strict";
+/* =====================================================================
+   ASSETS（画像差し替え用）
+   - imagesフォルダに「キー名.png」を置くだけで自動反映されます。
+   - 立ち絵（player_* / npc_*）推奨: 縦横比3:4 / 1080×1440px / 背景透過PNG
+   - 背景（bg_*）推奨: 縦横比16:9 / 1920×1080px
+   - 画像が無い場合は自動でプレースホルダー表示になります（無くても全編動作）。
+===================================================================== */
+const ASSETS = {
+  /* --- プレイヤー女子 立ち絵 (3:4 / 1080x1440 / 透過PNG) --- */
+  player_f_normal: 'images/player_f_normal.png',
+  player_f_happy:  'images/player_f_happy.png',
+  player_f_serious:'images/player_f_serious.png',
+  player_f_tired:  'images/player_f_tired.png',
+  player_f_win:    'images/player_f_win.png',
+  /* --- プレイヤー男子 立ち絵 (3:4 / 1080x1440 / 透過PNG) --- */
+  player_m_normal: 'images/player_m_normal.png',
+  player_m_happy:  'images/player_m_happy.png',
+  player_m_serious:'images/player_m_serious.png',
+  player_m_tired:  'images/player_m_tired.png',
+  player_m_win:    'images/player_m_win.png',
+  /* --- NPC女子レーサー 立ち絵 (3:4 / 1080x1440 / 透過PNG) --- */
+  npc_f1:'images/npc_f1.png', npc_f2:'images/npc_f2.png', npc_f3:'images/npc_f3.png',
+  npc_f4:'images/npc_f4.png', npc_f5:'images/npc_f5.png', npc_f6:'images/npc_f6.png',
+  npc_f7:'images/npc_f7.png', npc_f8:'images/npc_f8.png', npc_f9:'images/npc_f9.png',
+  npc_f10:'images/npc_f10.png',
+  /* --- NPC男子レーサー 立ち絵 (3:4 / 1080x1440 / 透過PNG) --- */
+  npc_m1:'images/npc_m1.png', npc_m2:'images/npc_m2.png', npc_m3:'images/npc_m3.png',
+  npc_m4:'images/npc_m4.png', npc_m5:'images/npc_m5.png', npc_m6:'images/npc_m6.png',
+  npc_m7:'images/npc_m7.png', npc_m8:'images/npc_m8.png', npc_m9:'images/npc_m9.png',
+  npc_m10:'images/npc_m10.png',
+  /* --- 背景 (16:9 / 1920x1080) --- */
+  bg_academy:'images/bg_academy.png',
+  bg_stadium:'images/bg_stadium.png',
+  bg_pit:    'images/bg_pit.png',
+  bg_podium: 'images/bg_podium.png',
+  bg_ending: 'images/bg_ending.png',
+  bg_result: 'images/bg_result.png'
+};
+
+/* ===== 固定データ ===== */
+const VENUES=['桐生','戸田','江戸川','平和島','多摩川','浜名湖','蒲郡','常滑','津','三国','びわこ','住之江','尼崎','鳴門','丸亀','児島','宮島','徳山','下関','若松','芦屋','福岡','唐津','大村'];
+const BRANCHES=['群馬','埼玉','東京','静岡','愛知','三重','福井','滋賀','大阪','兵庫','岡山','広島','山口','香川','徳島','福岡','佐賀','長崎'];
+const BCOL=[null,
+ {n:'白',bg:'#f4f6f8',fg:'#15202c',bd:'#aab4c0'},
+ {n:'黒',bg:'#181c22',fg:'#ffffff',bd:'#3a4250'},
+ {n:'赤',bg:'#d9342b',fg:'#ffffff',bd:'#a32119'},
+ {n:'青',bg:'#1f6fd6',fg:'#ffffff',bd:'#15509e'},
+ {n:'黄',bg:'#f4c531',fg:'#231f00',bd:'#bd9612'},
+ {n:'緑',bg:'#2f9e4f',fg:'#ffffff',bd:'#1f7438'}];
+const KIMA=['逃げ','差し','まくり','まくり差し','抜き','恵まれ'];
+const SG_CAL={3:'ボートレースクラシック',5:'ボートレースオールスター',6:'グランドチャンピオン',7:'オーシャンカップ',8:'ボートレースメモリアル',10:'ボートレースダービー',11:'チャレンジカップ',12:'グランプリ'};
+const G2NAMES=['モーターボート大賞','ボートレース甲子園','大渦大賞','秩父宮妃記念杯'];
+const G3NAMES=['企業杯競走','オールスポーツ杯','マスターズリーグ戦','イースタンヤング','ウェスタンヤング'];
+const GR={
+ ippan:{t:'一般戦',g:'一般',cg:'ip',tier:0,mul:1,win:78},
+ venus:{t:'ヴィーナスシリーズ',g:'VS',cg:'VS',tier:0,mul:1.05,win:95,women:1},
+ g3:{t:'G3競走',g:'G3',cg:'G3',tier:1,mul:1.35,win:117},
+ lg3:{t:'オールレディース',g:'G3',cg:'G3',tier:1,mul:1.3,win:110,women:1},
+ g2:{t:'G2競走',g:'G2',cg:'G2',tier:2,mul:2.1,win:450},
+ lgas:{t:'レディースオールスター',g:'G2',cg:'G2',tier:2,mul:2.0,win:380,women:1},
+ lgcc:{t:'レディースチャレンジカップ',g:'G2',cg:'G2',tier:2,mul:2.0,win:380,women:1},
+ g1:{t:'周年記念競走',g:'G1',cg:'G1',tier:3,mul:3.2,win:900},
+ sg:{t:'SG競走',g:'SG',cg:'SG',tier:4,mul:5,win:3500},
+ gp:{t:'グランプリ',g:'SG',cg:'SG',tier:5,mul:6,win:11000},
+ sqm:{t:'スピードクイーンメモリアル',g:'PG1',cg:'PG1',tier:4,mul:3.2,win:1050,women:1},
+ lch:{t:'レディースチャンピオン',g:'PG1',cg:'PG1',tier:4,mul:3.2,win:1100,women:1},
+ qc:{t:'クイーンズクライマックス',g:'PG1',cg:'PG1',tier:5,mul:4,win:1500,women:1}
+};
+/* NPCレーサー20人（固定ロスター） s:{st:スタート tn:旋回 ik:行き足 ta:体力 me:メンタル se:整備 si:視野} ast:平均ST fr:F率 */
+const NPCS=[
+ {key:'npc_f1', name:'氷室 玲奈',   sex:'f',cls:'A1',br:'東京',age:24,type:'クールな天才',      kima:'差し',    kd:'差し',    s:{st:80,tn:88,ik:78,ta:74,me:85,se:76,si:88},ast:0.13,fr:0.020,q:'…ついて来られる？'},
+ {key:'npc_f2', name:'花咲 ひなた', sex:'f',cls:'B1',br:'香川',age:19,type:'元気な同期',        kima:'まくり',  kd:'まくり',  s:{st:62,tn:58,ik:60,ta:66,me:55,se:46,si:50},ast:0.16,fr:0.050,q:'いっくよー！全速前進！'},
+ {key:'npc_f3', name:'早乙女 さやか',sex:'f',cls:'A1',br:'福岡',age:27,type:'賞金女王候補',      kima:'逃げ',    kd:'イン逃げ',s:{st:84,tn:82,ik:80,ta:78,me:88,se:80,si:84},ast:0.13,fr:0.018,q:'女王の座は、譲らないわ'},
+ {key:'npc_f4', name:'桐谷 みすず', sex:'f',cls:'A2',br:'大阪',age:23,type:'負けず嫌い',        kima:'まくり差し',kd:'まくり差し',s:{st:68,tn:74,ik:66,ta:68,me:60,se:58,si:70},ast:0.15,fr:0.040,q:'アンタにだけは負けへん！'},
+ {key:'npc_f5', name:'七海 あおい', sex:'f',cls:'B1',br:'静岡',age:22,type:'おっとり技巧派',    kima:'差し',    kd:'差し',    s:{st:54,tn:66,ik:52,ta:58,me:62,se:60,si:64},ast:0.17,fr:0.018,q:'ふふ、内が空いてましたので'},
+ {key:'npc_f6', name:'不知火 かれん',sex:'f',cls:'A2',br:'群馬',age:25,type:'攻撃的ダッシュ屋',  kima:'まくり',  kd:'まくり',  s:{st:74,tn:70,ik:72,ta:70,me:58,se:55,si:56},ast:0.14,fr:0.065,q:'外から全部まくり倒す！'},
+ {key:'npc_f7', name:'白瀬 ゆき',   sex:'f',cls:'B2',br:'長崎',age:18,type:'内気なルーキー',    kima:'逃げ',    kd:'スタート',s:{st:60,tn:42,ik:44,ta:52,me:40,se:38,si:42},ast:0.16,fr:0.030,q:'が、頑張ります…！'},
+ {key:'npc_f8', name:'紅林 もえ',   sex:'f',cls:'B1',br:'徳島',age:21,type:'派手好き熱血',      kima:'まくり',  kd:'まくり',  s:{st:58,tn:60,ik:62,ta:64,me:52,se:45,si:48},ast:0.16,fr:0.055,q:'ド派手にいくよ！'},
+ {key:'npc_f9', name:'月城 あかり', sex:'f',cls:'A2',br:'兵庫',age:26,type:'冷静な戦略家',      kima:'差し',    kd:'差し',    s:{st:66,tn:72,ik:64,ta:62,me:74,se:66,si:78},ast:0.15,fr:0.018,q:'展開は、読めています'},
+ {key:'npc_f10',name:'海原 なつ',   sex:'f',cls:'B2',br:'広島',age:20,type:'ガッツの叩き上げ',  kima:'逃げ',    kd:'イン粘り',s:{st:50,tn:48,ik:46,ta:68,me:56,se:44,si:44},ast:0.17,fr:0.038,q:'根性なら負けんけぇ！'},
+ {key:'npc_m1', name:'火野 剛',     sex:'m',cls:'A2',br:'三重',age:28,type:'熱血パワー型',      kima:'まくり',  kd:'まくり',  s:{st:68,tn:70,ik:78,ta:76,me:62,se:60,si:58},ast:0.15,fr:0.050,q:'燃えてきたぜぇ！'},
+ {key:'npc_m2', name:'鷹野 鉄心',   sex:'m',cls:'A1',br:'福岡',age:38,type:'絶対王者ベテラン',  kima:'逃げ',    kd:'イン逃げ',s:{st:82,tn:84,ik:78,ta:72,me:92,se:88,si:90},ast:0.13,fr:0.010,q:'王者の走り、見せてやろう'},
+ {key:'npc_m3', name:'蒼井 颯',     sex:'m',cls:'A2',br:'愛知',age:22,type:'韋駄天スタート型',  kima:'逃げ',    kd:'逃げ',    s:{st:84,tn:62,ik:68,ta:66,me:56,se:52,si:58},ast:0.11,fr:0.080,q:'スタートなら誰にも負けない'},
+ {key:'npc_m4', name:'黒河 蓮',     sex:'m',cls:'A1',br:'大阪',age:29,type:'寡黙なクールエース',kima:'まくり差し',kd:'まくり差し',s:{st:78,tn:86,ik:80,ta:74,me:82,se:74,si:86},ast:0.14,fr:0.022,q:'……行くぞ'},
+ {key:'npc_m5', name:'大滝 豪',     sex:'m',cls:'B1',br:'群馬',age:31,type:'豪快なパワー中堅',  kima:'まくり',  kd:'まくり',  s:{st:56,tn:58,ik:68,ta:74,me:58,se:56,si:50},ast:0.16,fr:0.050,q:'ガハハ！揉まれて強くなれ！'},
+ {key:'npc_m6', name:'神谷 律',     sex:'m',cls:'B2',br:'東京',age:19,type:'天才肌の新人',      kima:'差し',    kd:'差し',    s:{st:58,tn:60,ik:50,ta:54,me:48,se:40,si:62},ast:0.15,fr:0.040,q:'データ通りなら、勝てる'},
+ {key:'npc_m7', name:'鬼丸 猛',     sex:'m',cls:'A2',br:'山口',age:33,type:'強面の実力者',      kima:'逃げ',    kd:'イン逃げ',s:{st:70,tn:72,ik:70,ta:72,me:70,se:68,si:66},ast:0.15,fr:0.028,q:'ワシのインは鉄壁じゃ'},
+ {key:'npc_m8', name:'涼宮 そう',   sex:'m',cls:'B1',br:'滋賀',age:24,type:'飄々マイペース',    kima:'まくり差し',kd:'まくり差し',s:{st:60,tn:64,ik:58,ta:60,me:64,se:52,si:60},ast:0.16,fr:0.028,q:'まあ、流れで'},
+ {key:'npc_m9', name:'海老沼 タケル',sex:'m',cls:'B2',br:'静岡',age:18,type:'体育会系の新人',    kima:'逃げ',    kd:'スタート',s:{st:62,tn:44,ik:48,ta:70,me:52,se:38,si:40},ast:0.15,fr:0.060,q:'ウッス！自分、行きます！'},
+ {key:'npc_m10',name:'灰原 慎',     sex:'m',cls:'A2',br:'長崎',age:35,type:'寡黙なベテラン差し屋',kima:'差し',  kd:'差し',    s:{st:64,tn:76,ik:62,ta:60,me:76,se:78,si:76},ast:0.15,fr:0.015,q:'…若いの、まだ甘いな'}
+];
+const MOB_L=['矢吹','佐伯','峰岸','堂本','真壁','白鳥','荒川','三崎','久遠','柏木','早川','国分','龍野','戸塚','椎名','葛西','大原','二宮','室伏','笹本'];
+const MOB_F={m:['健太','翔','大和','蓮司','悟','圭吾','隼人','亮','慎平','武史','一輝','拓海'],f:['美咲','千夏','玲','詩織','楓','真央','琴音','沙耶','陽菜','環','美月','凛']};
+const TRAIN=[
+ {k:'st',n:'スタート特訓',d:'大時計を体に刻む反復進入'},
+ {k:'tn',n:'旋回訓練',d:'全速ターンの精度を磨く'},
+ {k:'ik',n:'出足・伸び強化',d:'直線の加速を仕上げる'},
+ {k:'ta',n:'体力錬成',d:'ランニングと筋力トレ'},
+ {k:'me',n:'メンタル研修',d:'大舞台への平常心を養う'},
+ {k:'se',n:'整備実習',d:'ペラ調整とエンジン分解'},
+ {k:'si',n:'レース研究',d:'映像分析で展開眼を養う'}
+];
+const SLAB={st:'スタート',tn:'旋回',ik:'行き足',ta:'体力',me:'メンタル',se:'整備',si:'視野'};
+/* ===== イベント ===== */
+const EV_AC=[
+ {t:'鬼教官の特訓',mood:'tired',f:function(g){up(g,'st',4);g.p.cond-=8;return ['教官「スタートが甘い！ もう一本！」','日没まで進入練習を繰り返した…。<b>スタート+4</b>（体力-8）'];}},
+ {t:'ひなたと秘密の朝練',who:'npc_f2',mood:'happy',f:function(g){var k=pick(['st','tn']);up(g,k,3);up(g,'me',1);g.p.cond-=4;return ['ひなた「早起きは三文の得！ ほら、行くよっ」','夜明けの水面で、ふたりきりの特訓。<b>'+SLAB[k]+'+3／メンタル+1</b>'];}},
+ {t:'抜き打ち座学テスト',f:function(g){if(g.p.s.si>=42){up(g,'si',3);return ['ルールと展開理論のテストでほぼ満点！','教官も思わずうなずいた。<b>視野+3</b>'];}up(g,'si',2);return ['テストはギリギリ…。悔しくて夜まで復習した。<b>視野+2</b>'];}},
+ {t:'食堂の特盛カツカレー',mood:'happy',f:function(g){g.p.cond+=10;g.p.w+=0.7;return ['今日の食堂は伝説の特盛カツカレー！','力が湧いてきた。<b>体力回復+10</b>（体重+0.7kg）'];}},
+ {t:'ホームシック',f:function(g){if(chance(0.6)){up(g,'me',3);return ['ふと、地元の景色を思い出して目頭が熱くなる。','「プロになって、堂々と帰るんだ」──決意が固まった。<b>メンタル+3</b>'];}up(g,'me',-2);return ['家族の声が恋しい夜。少し気持ちが沈んだ…。<b>メンタル-2</b>'];}},
+ {t:'深夜のペラ磨き',f:function(g){up(g,'se',3);g.p.cond-=5;return ['消灯後、こっそり整備場へ。ヤスリの音だけが響く。','<b>整備+3</b>（体力-5）'];}},
+ {t:'モンキーターンに挑戦',f:function(g){if(chance(0.55)){up(g,'tn',5);g.p.cond-=6;return ['立ち乗りの全速ターンに挑戦──決まった！','水しぶきの向こうで教官がニヤリ。<b>旋回+5</b>（体力-6）'];}up(g,'tn',2);g.p.cond-=14;return ['挑戦するも<span class="warn">派手に転覆！</span> プールに投げ出された…。','それでも感覚は掴んだ。<b>旋回+2</b>（体力-14）'];}},
+ {t:'同期と夜通し語る',f:function(g){up(g,'me',3);g.p.cond-=5;return ['夢、不安、ライバルの話──気づけば朝。','「全員でプロになろう」固い約束を交わした。<b>メンタル+3</b>（体力-5）'];}},
+ {t:'早朝10kmラン',f:function(g){up(g,'ta',3);g.p.cond-=3;return ['朝靄の中、堤防沿いを走り込む。','<b>体力+3</b>'];}},
+ {t:'寮の大掃除当番',f:function(g){up(g,'me',1);g.p.cond-=4;return ['ピカピカになった廊下を見て、少し誇らしい。','「整理整頓は操縦に出る」と教官。<b>メンタル+1</b>'];}}
+];
+const EV_PRO=[
+ {t:'ファンレターが届いた',mood:'happy',f:function(g){up(g,'me',3);return ['「いつも応援しています！」丁寧な字の手紙。','胸の奥があたたかい。<b>メンタル+3</b>'];}},
+ {t:'専門誌の取材',f:function(g){up(g,'me',2);up(g,'si',1);return ['記者の鋭い質問に答えるうち、自分のレースを客観視できた。','<b>メンタル+2／視野+1</b>'];}},
+ {t:'名物整備士との出会い',f:function(g){up(g,'se',4);return ['ピットで声をかけてきた老整備士。ペラ調整の極意を伝授された！','<b>整備+4</b>'];}},
+ {t:'王者からの一言',who:'npc_m2',f:function(g){up(g,'si',4);return ['鷹野鉄心「ターンの入り口で勝負は八割決まっとる」','王者の言葉が、視界を広げてくれた。<b>視野+4</b>'];}},
+ {t:'氷室玲奈の挑発',who:'npc_f1',f:function(g){up(g,'me',3);return ['氷室玲奈「…あなた、最近少しだけ速くなったわね」','不敵な微笑み。絶対に追いついてみせる。<b>メンタル+3</b>'];}},
+ {t:'スランプ',mood:'tired',f:function(g){var k=pick(['st','tn','ik']);up(g,k,-3);up(g,'me',-2);return ['なぜか感覚が噛み合わない…。<b>'+SLAB[k]+'-3／メンタル-2</b>','「こういう時こそ基本だ」と自分に言い聞かせる。'];}},
+ {t:'覚醒の手応え',mood:'happy',f:function(g){var k=pick(['st','tn','ik','si']);up(g,k,5);return ['練習中、突然「見えた」気がした。','水面が、味方になった感覚。<b>'+SLAB[k]+'+5</b>'];}},
+ {t:'ついつい食べ過ぎ',f:function(g){g.p.w+=1.0;g.p.cond+=4;return ['打ち上げの焼肉が美味すぎた…。<b>体重+1.0kg</b>','まあ、明日から絞ればいい。（体力+4）'];}},
+ {t:'オフの温泉旅行',mood:'happy',f:function(g){g.p.cond+=18;return ['露天風呂で手足を伸ばす。最高のリフレッシュ！','<b>体力大回復+18</b>'];}},
+ {t:'後援会が発足',mood:'happy',f:function(g){addPrize(30);up(g,'me',2);return ['地元の有志が後援会を作ってくれた！','激励金30万円とお揃いの幟。<b>メンタル+2</b>'];}},
+ {t:'プロペラ沼にハマる',f:function(g){up(g,'se',3);g.p.cond-=6;return ['理想の葉形を求めて、深夜までペラを叩き続けた。','<b>整備+3</b>（体力-6）'];}},
+ {t:'みすずのライバル宣言',who:'npc_f4',f:function(g){up(g,'me',3);return ['桐谷みすず「次の節、アンタの隣の枠やって。──覚悟しときや！」','望むところだ。<b>メンタル+3</b>'];}},
+ {t:'颯とスタート談義',who:'npc_m3',f:function(g){up(g,'st',3);return ['蒼井颯「起こしのタイミング、0.5秒前倒してみ？」','天才の感覚を少し盗めた気がする。<b>スタート+3</b>'];}},
+ {t:'古傷が疼く',mood:'tired',cond:function(g){return g.p.age>=30;},f:function(g){g.p.cond-=12;return ['昔の事故で痛めた腰が、雨の日に疼く…。<b>体力-12</b>','「歳には勝てんなあ」と苦笑い。'];}},
+ {t:'後輩からの相談',who:'npc_f7',cond:function(g){return g.p.sex==='f';},f:function(g){up(g,'me',2);up(g,'si',1);return ['白瀬ゆき「せ、先輩…スタートが怖くて…」','後輩に教えることで、自分の理解も深まった。<b>メンタル+2／視野+1</b>'];}}
+];
+
+/* ===== ユーティリティ ===== */
+function $(id){return document.getElementById(id);}
+function esc(s){return String(s).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];});}
+function pick(a){return a[Math.floor(Math.random()*a.length)];}
+function rint(a,b){return a+Math.floor(Math.random()*(b-a+1));}
+function rnd(a,b){return a+Math.random()*(b-a);}
+function chance(p){return Math.random()<p;}
+function clamp(v,a,b){return Math.max(a,Math.min(b,v));}
+function gauss(){return (Math.random()+Math.random()+Math.random()+Math.random()-2)/2;}
+function shuffle(a){a=a.slice();for(var i=a.length-1;i>0;i--){var j=Math.floor(Math.random()*(i+1));var t=a[i];a[i]=a[j];a[j]=t;}return a;}
+function fmtMan(v){v=Math.round(v);if(v>=10000)return (v/10000).toFixed(2).replace(/\.?0+$/,'')+'億円';return v.toLocaleString('ja-JP')+'万円';}
+function rankL(v){return v>=95?'SS':v>=85?'S':v>=75?'A':v>=65?'B':v>=55?'C':v>=45?'D':v>=35?'E':'F';}
+const CLS_ORDER={B2:0,B1:1,A2:2,A1:3};
+function ord2cls(o){return ['B2','B1','A2','A1'][clamp(o,0,3)];}
+function clsChip(c){return '<span class="cls cls-'+c+'">'+c+'</span>';}
+function gbadge(gr){var m=GR[gr];return '<span class="gb gb-'+m.cg+'">'+m.g+'</span>';}
+function two(v){return ('0'+Math.round(Math.abs(v)*100)).slice(-2);}
+function bcN(f){var c=BCOL[f];return '<span class="bcn" style="background:'+c.bg+';color:'+c.fg+';border-color:'+c.bd+'">'+f+'</span>';}
+function up(g,k,v){g.p.s[k]=clamp(g.p.s[k]+v,1,100);return g.p.s[k];}
+function motDisp(m){return Math.round(m*0.6+12)+'%';}
+function formIcon(f){return f>=1.05?'◎':f>=1.0?'○':f>=0.96?'△':'▲';}
+
+/* ===== ゲーム状態 ===== */
+var G=null;
+var RANKINFO={gp:null,qc:null};
+function newGame(o){
+ var f=o.sex==='f';
+ var s={st:28,tn:28,ik:28,ta:55,me:30,se:25,si:28};
+ if(o.arch==='start'){s.st+=12;s.si+=2;}
+ else if(o.arch==='turn'){s.tn+=12;s.si+=2;}
+ else if(o.arch==='power'){s.ik+=10;s.ta+=6;}
+ else{for(var k in s)s[k]+=5;}
+ for(var k2 in s)s[k2]=clamp(s[k2]+rint(0,4),1,100);
+ return {
+  v:1,phase:'academy',turn:1,year:1,month:4,
+  p:{name:o.name,sex:o.sex,br:o.br,arch:o.arch,s:s,cond:100,
+     w:f?49.5:54.5,wmin:f?47.0:52.0,cls:'B2',age:17,debutY:0},
+  pend:null,
+  rec:{starts:0,wins:0,t2:0,t3:0,pts:0,acc:0,f:0,l:0,champs:0,finals:0,prize:0,prizeY:0,titles:[],hist:[],maxCls:'B2'},
+  per:{starts:0,pts:0,t2:0,t3:0,acc:0,f:0,wins:0},
+  susp:0,inj:0,warn:0,
+  fl:{grad:null,exam:null,autoST:false},
+  news:[]
+ };
+}
+function pKey(mood){return 'player_'+G.p.sex+'_'+mood;}
+function pEff(){
+ var m=G.p.cond<30?0.85:G.p.cond<60?0.94:1;
+ var o={};for(var k in G.p.s)o[k]=G.p.s[k]*m;return o;
+}
+function plAvgST(){return Math.max(0.08,0.30-G.p.s.st*0.0021);}
+function pushNews(s){G.news.push(G.month+'月:'+s);if(G.news.length>8)G.news.shift();}
+
+/* ===== 画像フォールバック ===== */
+var FAILED={};
+window.__imgfail=function(el,key){
+ FAILED[key]=1;
+ el.style.display='none';
+ var p=el.parentElement;
+ if(p){var ph=p.querySelector('.ph');if(ph)ph.classList.remove('hid');}
+};
+function imgSlot(key,name){
+ var hasImg=key&&ASSETS[key]&&!FAILED[key];
+ var ph='<div class="ph'+(hasImg?' hid':'')+'"><div class="pi">'+esc((name||'?').charAt(0))+'</div><div class="pem">🚤</div></div>';
+ var im=hasImg?'<img src="'+ASSETS[key]+'" alt="" onerror="__imgfail(this,\''+key+'\')">':'';
+ return im+ph;
+}
+function chara(key,name){
+ return '<div class="chara">'+imgSlot(key,name)+'<div class="namechip">'+esc(name)+'</div></div>';
+}
+function stage(list){
+ var el=$('stage');if(!el)return;
+ el.innerHTML=(list||[]).map(function(c){return chara(c.key,c.name);}).join('');
+}
+var curBG='';
+function bg(key){
+ if(curBG===key)return;curBG=key;
+ var el=$('bgLayer');if(!el)return;
+ var fall='<div class="bgfall bgf-'+key.replace('bg_','')+'"></div>';
+ var im='';
+ if(ASSETS[key]&&!FAILED[key])im='<img class="bgimg" src="'+ASSETS[key]+'" alt="" onerror="__imgfail(this,\''+key+'\')">';
+ el.innerHTML=fall+im;
+}
+function topbar(){
+ var el=$('topbar');if(!el)return;
+ if(!G||!G.p){el.innerHTML='';return;}
+ var p=G.p;
+ var date=G.phase==='academy'?('養成所 '+G.turn+'ヶ月目'):(G.year+'年目 '+G.month+'月');
+ var cc=p.cond<30?'#ff7a6b':p.cond<60?'#ffd35c':'#6fe3a1';
+ el.innerHTML='<b>'+esc(p.name)+'</b>'
+ +(G.phase==='pro'?clsChip(p.cls):'<span class="chip">訓練生</span>')
+ +'<span class="chip">'+date+'</span>'
+ +'<span class="chip">💰'+fmtMan(G.rec.prize)+'</span>'
+ +'<span class="chip">体力<span class="cbar"><i style="width:'+Math.round(p.cond)+'%;background:'+cc+'"></i></span></span>'
+ +(G.per.f?'<span class="chip warn">F'+G.per.f+'</span>':'')
+ +(G.susp>0?'<span class="chip warn">停止'+G.susp+'ヶ月</span>':'');
+}
+
+/* ===== 描画コア ===== */
+function tx(html){
+ var t=$('textbox');if(!t)return;
+ t.innerHTML=Array.isArray(html)?html.map(function(s){return '<p>'+s+'</p>';}).join(''):html;
+ t.scrollTop=0;
+}
+var MFN=[];
+function menu(btns,cols){
+ var m=$('menu');if(!m)return;
+ m.className=cols===2?'g2':'';
+ MFN=btns.map(function(b){return b.fn;});
+ m.innerHTML=btns.map(function(b,i){
+  return '<button class="btn '+(b.c||'')+'" data-i="'+i+'"'+(b.dis?' disabled':'')+'>'+b.t+'</button>';
+ }).join('');
+}
+function story(lines,cb,btnLabel){
+ lines=lines.filter(function(x){return !!x;});
+ var i=0;
+ function step(){
+  tx(lines.slice(0,i+1));
+  var t=$('textbox');if(t)t.scrollTop=t.scrollHeight;
+  if(i<lines.length-1){menu([{t:'▼',fn:function(){i++;step();},c:'next'}]);}
+  else{menu([{t:btnLabel||'つづける',fn:cb,c:'pri'}]);}
+ }
+ step();
+}
+function modal(html,btns){
+ var r=$('modalRoot');if(!r)return;
+ r.innerHTML='<div class="mback"><div class="mcard">'+html+'<div class="mbtns">'+(btns||[]).map(function(b,i){return '<button class="btn '+(b.c||'')+'" data-m="'+i+'">'+b.t+'</button>';}).join('')+'</div></div></div>';
+ var els=r.querySelectorAll('[data-m]');
+ for(var i=0;i<els.length;i++){
+  (function(el){el.onclick=function(){var f=btns[+el.getAttribute('data-m')].fn;if(f)f();};})(els[i]);
+ }
+}
+function closeModal(){var r=$('modalRoot');if(r)r.innerHTML='';}
+
+/* ===== セーブ／ロード（セーブコード方式） ===== */
+function encodeSave(){return btoa(unescape(encodeURIComponent(JSON.stringify(G))));}
+function decodeSave(code){
+ var o=JSON.parse(decodeURIComponent(escape(atob(String(code).trim()))));
+ if(!o||o.v!==1||!o.p||!o.rec||!o.per)throw new Error('invalid save');
+ return o;
+}
+function autosave(){try{localStorage.setItem('teio_save',encodeSave());}catch(e){}}
+function readAuto(){try{return localStorage.getItem('teio_save');}catch(e){return null;}}
+function saveModal(){
+ var code=encodeSave();
+ modal('<h3>セーブコード</h3><p class="small dim">このコードを控えれば、タイトル画面の「セーブコードから再開」でいつでも続きから遊べます。</p><textarea id="svta" readonly>'+code+'</textarea><p id="svmsg" class="small ok"></p>',
+ [{t:'コードをコピー',c:'pri',fn:function(){
+   var ta=$('svta');var ok=false;
+   try{ta.focus();ta.select();ta.setSelectionRange(0,9999999);ok=document.execCommand&&document.execCommand('copy');}catch(e){}
+   try{if(navigator.clipboard&&navigator.clipboard.writeText){navigator.clipboard.writeText(code);ok=true;}}catch(e2){}
+   var m=$('svmsg');if(m)m.textContent=ok?'コピーしました！':'コピーできない環境です。長押しで全選択してください。';
+ }},{t:'閉じる',fn:closeModal}]);
+ autosave();
+}
+function loadModal(){
+ modal('<h3>セーブコードから再開</h3><textarea id="ldta" placeholder="ここにセーブコードを貼り付け"></textarea><p id="lderr" class="warn small"></p>',
+ [{t:'読み込む',c:'pri',fn:function(){
+   try{G=decodeSave($('ldta').value);closeModal();resume();}
+   catch(e){var m=$('lderr');if(m)m.textContent='コードが壊れているか、形式が違います。';}
+ }},{t:'閉じる',fn:closeModal}]);
+}
+function resume(){
+ topbar();
+ if(G.phase==='academy')academyHome();
+ else if(G.phase==='pro')proHome();
+ else scrTitle();
+}
+
+/* ===== タイトル ===== */
+function scrTitle(){
+ G=null;curBG='';bg('bg_stadium');stage([]);
+ var t=$('topbar');if(t)t.innerHTML='';
+ tx('<div class="title"><div class="tlogo1">艇王への軌跡</div><div class="tlogo2">BOAT RACER STORY</div><div class="tsub">養成所からグランプリへ──水上の一代記</div></div>'
+ +'<p class="dim small" style="text-align:center">6艇立て・級別審査・SG/女子戦ルート搭載の育成シミュレーション<br>※非公式ファンメイド作品です。実在の団体・選手とは関係ありません。</p>');
+ var btns=[{t:'▶ はじめから',c:'pri big',fn:scrCharMake},{t:'セーブコードから再開',fn:loadModal}];
+ var auto=readAuto();
+ if(auto)btns.push({t:'オートセーブから再開',c:'sub',fn:function(){
+  try{G=decodeSave(auto);resume();}catch(e){modal('<p>オートセーブの読み込みに失敗しました。</p>',[{t:'閉じる',fn:closeModal}]);}
+ }});
+ menu(btns);
+}
+
+/* ===== キャラ作成 ===== */
+function segHTML(items,sel){
+ return items.map(function(it){return '<button class="segb'+(it[0]===sel?' on':'')+'" data-v="'+it[0]+'">'+it[1]+'</button>';}).join('');
+}
+function segVal(id){var el=$(id);if(!el)return null;var on=el.querySelector('.on');return on?on.getAttribute('data-v'):null;}
+function scrCharMake(){
+ bg('bg_academy');stage([]);
+ tx('<h3>キャラクター作成</h3>'
+ +'<label class="flab">名前（10文字まで）</label><input id="cname" maxlength="10" placeholder="例：湊 みらい">'
+ +'<label class="flab">性別</label><div class="segwrap" id="csex">'+segHTML([['f','女子'],['m','男子']],'f')+'</div>'
+ +'<label class="flab">出身支部</label><select id="cbr">'+BRANCHES.map(function(b){return '<option>'+b+'</option>';}).join('')+'</select>'
+ +'<label class="flab">タイプ（初期能力ボーナス）</label><div class="segwrap" id="carch">'+segHTML([['start','スタート型'],['turn','旋回型'],['power','パワー型'],['all','万能型']],'all')+'</div>'
+ +'<p class="dim small">女子はプロ入り後、混合戦に加えて女子戦ルート（ヴィーナス〜クイーンズクライマックス）にも出走できます。男子は混合戦でSG・グランプリを目指します。<br>最低体重：女子47.0kg／男子52.0kg</p>');
+ menu([{t:'この内容で養成所に入所する',c:'pri',fn:function(){
+   var sex=segVal('csex')||'f';
+   var name=($('cname').value||'').trim()||(sex==='f'?'湊 みらい':'湊 蓮');
+   startAcademy({name:name,sex:sex,br:$('cbr').value||'東京',arch:segVal('carch')||'all'});
+ }},{t:'タイトルへ戻る',c:'sub',fn:scrTitle}]);
+}
+function startAcademy(o){
+ G=newGame(o);topbar();bg('bg_academy');
+ stage([{key:pKey('normal'),name:G.p.name},{key:'npc_f2',name:'花咲 ひなた'}]);
+ story([
+  '桜舞う4月──全国から選び抜かれた若者たちが、1年間の養成所生活に飛び込んだ。',
+  '隣のベッドの同期、<b>花咲ひなた</b>が元気よく手を差し出す。',
+  'ひなた「'+esc('よろしくね！ 一緒に絶対、プロになろうっ！')+'」',
+  'ここでの訓練がプロとしての土台になる。毎月の行動を選んで、7つの能力を鍛えよう。',
+  '<span class="dim small">6ヶ月目に班別試験、12ヶ月目に卒業記念競走が待っている。</span>'
+ ],academyHome);
+}
+
+/* ===== ステータス画面 ===== */
+function scrStatus(back){
+ bg(G.phase==='academy'?'bg_academy':'bg_pit');stage([]);
+ var p=G.p,r=G.rec,per=G.per;
+ var rows='';
+ var keys=['st','tn','ik','ta','me','se','si'];
+ for(var i=0;i<keys.length;i++){
+  var k=keys[i],v=Math.round(p.s[k]);
+  rows+='<div class="srow"><span class="sl">'+SLAB[k]+'</span><span class="srk rk-'+rankL(v)+'">'+rankL(v)+'</span><span class="bar"><i style="width:'+v+'%"></i></span><span class="sv">'+v+'</span></div>';
+ }
+ var body='<b>ステータス</b>　'+esc(p.name)+'（'+(p.sex==='f'?'女子':'男子')+'・'+esc(p.br)+'支部・'+p.age+'歳）'+rows;
+ if(G.phase==='pro'){
+  var N=r.starts;
+  body+='<hr class="sep"><table class="tbl">'
+  +'<tr><td>級別</td><td class="tl">'+clsChip(p.cls)+(G.pend?'　<span class="dim small">'+G.pend.m+'月から'+G.pend.cls+'</span>':'')+'　<span class="dim small">最高:'+r.maxCls+'</span></td></tr>'
+  +'<tr><td>通算</td><td class="tl">'+N+'走 '+r.wins+'勝／勝率 '+(N?(r.pts/N).toFixed(2):'-')+'／優勝'+r.champs+'回（優出'+r.finals+'）</td></tr>'
+  +'<tr><td>賞金</td><td class="tl">通算 '+fmtMan(r.prize)+'／今年 '+fmtMan(r.prizeY)+'</td></tr>'
+  +'<tr><td>体重</td><td class="tl">'+p.w.toFixed(1)+'kg（最低 '+p.wmin.toFixed(1)+'kg'+(p.w>p.wmin+2?'・<span class="warn">やや重め</span>':'・良好')+'）</td></tr>'
+  +'<tr><td>F／L</td><td class="tl">通算 F'+r.f+'・L'+r.l+'／今期 F'+per.f+'<span class="dim small">（5月・11月リセット）</span></td></tr>'
+  +'</table>';
+  var pn=per.starts;
+  body+='<p class="small"><b>今期成績</b>（次回の級別審査で判定）<br>'
+  +pn+'走／勝率 '+(pn?(per.pts/pn).toFixed(2):'-')+'／2連対率 '+(pn?Math.round(per.t2/pn*100):0)+'%／3連対率 '+(pn?Math.round(per.t3/pn*100):0)+'%／事故率 '+(pn?(per.acc/pn).toFixed(2):'0.00')+'</p>'
+  +'<p class="dim small">昇格目安：A1＝勝率6.20・2連対30%・3連対40%・18走以上／A2＝5.40・2連対25%・16走／B1＝2.00・10走（出走数は本作換算）。事故率0.70超は無条件でB2。</p>';
+  if(r.titles.length)body+='<p class="small"><b>獲得タイトル</b>：'+r.titles.map(function(t2){return esc(t2.name);}).join('、')+'</p>';
+ }else{
+  body+='<p class="dim small">体重 '+p.w.toFixed(1)+'kg／プロ入り後に級別・勝率・賞金などが解放される。</p>';
+ }
+ tx(body);
+ menu([{t:'もどる',fn:back}]);
+}
+
+/* ===== 訓練・休養 ===== */
+function homeOf(){return G.phase==='academy'?academyHome:proHome;}
+function scrTrainMenu(){
+ bg(G.phase==='academy'?'bg_academy':'bg_pit');
+ var cost=G.phase==='academy'?12:14;
+ tx(['どの訓練をする？（体力 -'+cost+'）','<span class="dim small">体力が低いと失敗・ケガのリスクが上がる。休養も大事。</span>']);
+ var btns=TRAIN.map(function(t){
+  return {t:t.n+'<small>'+SLAB[t.k]+' '+rankL(G.p.s[t.k])+'（'+Math.round(G.p.s[t.k])+'）｜'+t.d+'</small>',fn:function(){doTrain(t);}};
+ });
+ btns.push({t:'もどる',fn:homeOf()});
+ menu(btns);
+}
+function doTrain(t){
+ var p=G.p,ac=G.phase==='academy';
+ var cost=ac?12:14;
+ var failP=p.cond<25?0.45:p.cond<40?0.25:0.06;
+ p.cond=clamp(p.cond-cost,0,100);
+ var lines=[],mood='normal';
+ if(chance(failP)){
+  mood='tired';
+  lines.push('<b>'+t.n+'</b>──疲れで集中が続かない…。');
+  if(chance(0.3)){p.cond=clamp(p.cond-10,0,100);lines.push('<span class="warn">あろうことか転覆！ 軽い打撲を負った…（体力-10）</span>');}
+  else lines.push('成果は出なかった。<span class="dim">（先に休養すべきかも）</span>');
+ }else{
+  var g=(ac?3:2)+rint(0,ac?3:2);
+  if(p.age>=33)g=Math.max(1,g-1);
+  var crit=chance(0.15);
+  if(crit)g*=2;
+  var before=p.s[t.k];
+  p.s[t.k]=clamp(p.s[t.k]+g,1,100);
+  var real=Math.round(p.s[t.k]-before);
+  lines.push('<b>'+t.n+'</b>を行った。');
+  lines.push(crit?'<span class="imp">大成功！ '+SLAB[t.k]+' +'+real+'</span>':SLAB[t.k]+' +'+real);
+  if(rankL(p.s[t.k])!==rankL(before))lines.push('<span class="imp">'+SLAB[t.k]+'が '+rankL(p.s[t.k])+' ランクに上がった！</span>');
+  mood=crit?'happy':'normal';
+ }
+ stage([{key:pKey(mood),name:p.name}]);
+ story(lines,endTurn);
+}
+function doRest(){
+ var p=G.p;
+ p.cond=clamp(p.cond+42,0,100);
+ var blocked=G.susp>0||G.inj>0;
+ stage([{key:pKey(blocked?'tired':'happy'),name:p.name}]);
+ var lines=blocked
+  ?[(G.inj>0?'治療とリハビリに専念した。':'斡旋停止中──自宅で静かに過ごし、心身を整えた。'),'体力が回復した。（体力 '+Math.round(p.cond)+'）']
+  :['しっかり休んだ。体力が回復した！（体力 '+Math.round(p.cond)+'）'];
+ story(lines,endTurn);
+}
+function endTurn(){
+ if(G.phase==='academy'){
+  if(chance(0.38)&&G.turn!==6&&G.turn!==12)return acEvent(advTurn);
+  return advTurn();
+ }
+ return endMonth();
+}
+function advTurn(){
+ G.turn++;
+ autosave();topbar();
+ academyHome();
+}
+
+/* ===== 養成所編 ===== */
+var AMON=[4,5,6,7,8,9,10,11,12,1,2,3];
+function academyHome(){
+ G.phase='academy';topbar();bg('bg_academy');
+ var p=G.p;
+ stage([{key:pKey(p.cond<35?'tired':'normal'),name:p.name}]);
+ var sp=G.turn===6?'<span class="imp">今月：班別試験！</span>':G.turn===12?'<span class="imp">今月：卒業記念競走！</span>':'';
+ tx(['<b>'+AMON[G.turn-1]+'月</b>　養成所 '+G.turn+'ヶ月目　'+sp,
+  '体力：'+Math.round(p.cond)+'／100'+(p.cond<35?'　<span class="warn">かなり疲れている…</span>':''),
+  '<span class="dim small">訓練で能力を伸ばし、1年後のプロデビューに備えよう。</span>']);
+ var btns=[];
+ if(G.turn===6){
+  btns.push({t:'🚩 班別試験に挑む',c:'pri',fn:scrExam});
+ }else if(G.turn===12){
+  btns.push({t:'🏁 卒業記念競走へ',c:'pri',fn:scrGradRace});
+ }else{
+  btns.push({t:'訓練する',c:'pri',fn:scrTrainMenu});
+  btns.push({t:'休養する',fn:doRest});
+ }
+ btns.push({t:'ステータス',fn:function(){scrStatus(academyHome);}});
+ btns.push({t:'セーブ',c:'sub',fn:saveModal});
+ menu(btns);
+}
+function acEvent(cb){
+ var e=pick(EV_AC);
+ runEvent(e,cb);
+}
+function runEvent(e,cb){
+ var lines=e.f(G);
+ G.p.cond=clamp(G.p.cond,0,100);
+ G.p.w=clamp(G.p.w,G.p.wmin-2.5,G.p.wmin+9);
+ var st=[{key:pKey(e.mood||'normal'),name:G.p.name}];
+ if(e.who){
+  var n=null;
+  for(var i=0;i<NPCS.length;i++)if(NPCS[i].key===e.who)n=NPCS[i];
+  if(n)st.push({key:n.key,name:n.name});
+ }
+ stage(st);
+ story(['<span class="evt">― '+esc(e.t)+' ―</span>'].concat(lines),cb);
+}
+function scrExam(){
+ var p=G.p;
+ var sc=p.s.st*0.3+p.s.tn*0.3+p.s.ik*0.2+p.s.si*0.2+rnd(-5,5);
+ var lines=['<b>班別試験</b>──操縦・スタート・座学の総合チェック！'];
+ if(sc>=55){
+  G.fl.exam='優秀';
+  for(var k in p.s)p.s[k]=clamp(p.s[k]+2,1,100);
+  p.s.me=clamp(p.s.me+2,1,100);
+  lines.push('結果は──<span class="imp">班トップクラスの優秀評価！</span>','教官「ほう…プロでも通用するかもしれんな」','<b>全能力+2／メンタルさらに+2</b>');
+ }else if(sc>=42){
+  G.fl.exam='合格';
+  p.s.me=clamp(p.s.me+2,1,100);
+  lines.push('結果は──<b>合格</b>。手応えと課題が半々だ。','<b>メンタル+2</b>');
+ }else{
+  G.fl.exam='補講';
+  p.s.ta=clamp(p.s.ta+3,1,100);p.s.me=clamp(p.s.me+1,1,100);
+  lines.push('結果は──<span class="warn">補講行き…。</span>','悔しさを胸に、翌朝から猛練習を誓った。<b>体力+3／メンタル+1</b>');
+ }
+ stage([{key:pKey(sc>=42?'happy':'tired'),name:p.name}]);
+ story(lines,advTurn);
+}
+
+/* ===== レースエンジン ===== */
+var TUNE={course:[0,40,27,25,23,18,13],stK:95,pwK:0.52,moK:0.50,rng:30,acc:0.012};
+function plBoat(motor){
+ var p=G.p;
+ return {isP:true,name:p.name,key:pKey('serious'),cls:G.phase==='pro'?p.cls:'訓練生',br:p.br,age:p.age,kd:'-',kima:null,
+  s:pEff(),ast:plAvgST(),fr:0.03,motor:motor==null?50:motor,form:1,q:'',
+  wPen:-Math.max(0,p.w-p.wmin)*1.6,condAdj:p.cond<30?-8:p.cond<60?-3:0};
+}
+function npcBoat(n,motor,form){
+ return {isP:false,name:n.name,key:n.key,cls:n.cls,br:n.br,age:n.age,kd:n.kd||n.kima,kima:n.kima,
+  s:n.s,ast:n.ast,fr:n.fr,motor:motor==null?rint(38,72):motor,form:form==null?rnd(0.93,1.08):form,q:n.q||'',
+  wPen:0,condAdj:0};
+}
+function assignFrames(boats,fixed){
+ var fr=fixed||shuffle([1,2,3,4,5,6]);
+ for(var i=0;i<boats.length;i++){boats[i].frame=fr[i];boats[i].course=fr[i];}
+ boats.sort(function(a,b){return a.frame-b.frame;});
+ return boats;
+}
+function npcStart(b,ctx){
+ var st=b.ast+(Math.random()+Math.random()-1)*0.085;
+ var fb=b.fr*(ctx&&ctx.tier>=3?0.75:1);
+ if(Math.random()<fb)st-=0.05+Math.random()*0.10;
+ if(st<0)return{f:1,stv:st};
+ if(st>0.50&&Math.random()<0.06)return{l:1,stv:1.05};
+ return{stv:Math.max(0.01,Math.min(st,0.45))};
+}
+function autoSTroll(){
+ var b={ast:plAvgST(),fr:0.022+Math.max(0,(60-G.p.s.me))*0.0004};
+ return npcStart(b,{tier:0});
+}
+function abilityOf(n){
+ var s=n.s;
+ return s.st*0.2+s.tn*0.25+s.ik*0.15+s.si*0.15+s.me*0.15+s.se*0.1;
+}
+function simRace(boats,ctx){
+ ctx=ctx||{};
+ for(var i=0;i<boats.length;i++){
+  var b=boats[i];
+  if(!b.isP){var r=npcStart(b,ctx);b.stv=r.stv;b.f=r.f;b.l=r.l;}
+ }
+ var live=boats.filter(function(b){return !b.f&&!b.l;});
+ var fl=boats.filter(function(b){return b.f||b.l;});
+ var acc=null;
+ var rough=ctx.tier>=2;
+ var shuffled=shuffle(live);
+ for(var j=0;j<shuffled.length;j++){
+  var bb=shuffled[j];
+  var pAcc=TUNE.acc+Math.max(0,46-(bb.s.si||50))*0.0007+(rough?0.006:0)+((bb.isP&&G&&G.p.cond<30)?0.02:0);
+  if(ctx.semi||ctx.final)pAcc*=1.2;
+  if(Math.random()<pAcc){
+   var ty=pick(['転覆','落水','エンスト','不良航法']);
+   acc={b:bb,type:ty,dnf:ty!=='不良航法'};
+   break;
+  }
+ }
+ for(var k2=0;k2<live.length;k2++){
+  var b2=live[k2],s=b2.s;
+  var sc=TUNE.course[b2.course]
+   +(0.30-Math.min(b2.stv,0.6))*TUNE.stK
+   +((s.tn||50)*0.50+(s.ik||50)*0.30+(s.si||50)*0.16+(s.me||50)*0.10+(s.ta||50)*0.04)*TUNE.pwK*(b2.form||1)
+   +((b2.motor||50)-50)*TUNE.moK
+   +gauss()*TUNE.rng;
+  if(ctx.tier>=3)sc+=((s.me||50)-58)*0.20;
+  if(b2.isP)sc+=(b2.condAdj||0)+(b2.wPen||0);
+  if(acc&&acc.b===b2)sc-=(acc.dnf?400:28);
+  b2.scr=sc;
+ }
+ var order=live.slice().sort(function(a,b){return b.scr-a.scr;});
+ var lucky=fl.some(function(b){return b.course<=2;})||(acc&&acc.dnf&&acc.b.course<=2);
+ var kima=order.length?decideKimarite(order[0],lucky):null;
+ return {order:order,fl:fl,acc:acc,kima:kima,lucky:lucky};
+}
+function decideKimarite(w,lucky){
+ var c=w.course,r=Math.random(),k;
+ if(lucky&&r<0.45)k='恵まれ';
+ else if(c===1)k=r<0.92?'逃げ':'抜き';
+ else if(c===2)k=r<0.60?'差し':r<0.85?'まくり':'抜き';
+ else if(c<=4)k=r<0.46?'まくり':r<0.84?'まくり差し':'抜き';
+ else k=r<0.40?'まくり差し':r<0.70?'まくり':'抜き';
+ if(!w.isP&&w.kima&&chance(0.3)){
+  if(!(w.kima==='逃げ'&&c!==1))k=w.kima;
+ }
+ return k;
+}
+function commentary(res,ctx,boats){
+ var L=[];
+ L.push('<span class="dim">'+esc(ctx.venue||'')+'　'+esc(ctx.name||'')+'──6艇、一斉にピットアウト！</span>');
+ var stLine=boats.map(function(b){
+  return bcN(b.frame)+(b.f?'<span class="warn">F</span>':b.l?'<span class="warn">L</span>':'<small>.'+two(b.stv)+'</small>');
+ }).join(' ');
+ L.push('スタート！　'+stLine);
+ for(var i=0;i<res.fl.length;i++){
+  var fb=res.fl[i];
+  L.push('<span class="warn">'+fb.frame+'号艇 '+esc(fb.name)+'、'+(fb.f?'フライング！！ 大時計より早い！':'痛恨の出遅れ…！')+'</span>');
+ }
+ if(res.order.length){
+  var w=res.order[0],s=res.order[1];
+  var mp={
+   '逃げ':'インから先マイ！ そのまま押し切った！',
+   '差し':(s?esc(s.name)+'の':'')+'内を鋭く差し抜けた！',
+   'まくり':'外から一気の全速まくり！',
+   'まくり差し':'まくり差しが炸裂！',
+   '抜き':'2周2マークで逆転、抜き去った！',
+   '恵まれ':'先頭の自滅──展開がすべて向いた！'
+  };
+  L.push('1周第1マーク──　<b>'+w.frame+'号艇 '+esc(w.name)+'</b>、'+mp[res.kima]);
+  if(res.acc)L.push('<span class="warn">'+res.acc.b.frame+'号艇 '+esc(res.acc.b.name)+'、'+res.acc.type+'！'+(res.acc.dnf?' レースを終えた…':' 順位を大きく落とす')+'</span>');
+  L.push('ゴール！　1着は <b>'+w.frame+'号艇 '+esc(w.name)+'</b>（決まり手：'+res.kima+'）！');
+ }else{
+  L.push('全艇がスタート事故──前代未聞のレースとなった…。');
+ }
+ return L;
+}
+
+/* ===== 番組編成（出場選手の選出） ===== */
+function genMob(sex,cls){
+ var base={A1:76,A2:64,B1:53,B2:44}[cls]||50;
+ var st={},keys=['st','tn','ik','ta','me','se','si'];
+ for(var i=0;i<keys.length;i++)st[keys[i]]=clamp(Math.round(base+(Math.random()*18-9)),25,92);
+ return {key:null,mob:true,name:pick(MOB_L)+' '+pick(MOB_F[sex]),sex:sex,cls:cls,br:pick(BRANCHES),age:rint(19,45),
+  type:'',kd:'',kima:pick(['逃げ','差し','まくり','まくり差し']),
+  s:st,ast:Math.round((0.205-base*0.0009+(Math.random()*0.02-0.01))*1000)/1000,fr:0.02+Math.random()*0.03,q:''};
+}
+function wpick(W){
+ var ks=Object.keys(W),tot=0,i;
+ for(i=0;i<ks.length;i++)tot+=W[ks[i]];
+ var r=Math.random()*tot;
+ for(i=0;i<ks.length;i++){r-=W[ks[i]];if(r<=0)return ks[i];}
+ return ks[0];
+}
+function buildField(off){
+ var grm=GR[off.gr];
+ var women=!!grm.women;
+ var W={
+  4:{A1:8,A2:1.2,B1:0,B2:0},
+  3:{A1:6,A2:2,B1:0.3,B2:0},
+  2:{A1:2.5,A2:4,B1:1.5,B2:0.2},
+  1:{A1:0.7,A2:3,B1:4,B2:1},
+  0:{A1:0.3,A2:1.5,B1:4,B2:4}
+ }[Math.min(grm.tier,4)];
+ var pool=NPCS.filter(function(n){return !women||n.sex==='f';}).slice();
+ var sel=[];
+ while(sel.length<17&&pool.length){
+  var ws=pool.map(function(n){return W[n.cls]||0;});
+  var tot=0;for(var i=0;i<ws.length;i++)tot+=ws[i];
+  if(tot<=0)break;
+  var r=Math.random()*tot,idx=0;
+  for(idx=0;idx<ws.length;idx++){r-=ws[idx];if(r<=0)break;}
+  idx=Math.min(idx,pool.length-1);
+  sel.push(pool[idx]);pool.splice(idx,1);
+ }
+ while(sel.length<17){
+  var cls=wpick(W);
+  sel.push(genMob(women?'f':(chance(0.5)?'m':'f'),cls));
+ }
+ return sel.map(function(n){
+  return {n:n,pts:0,form:rnd(0.93,1.08),
+   motor:clamp(rint(36,74)+Math.round(((n.s.se||50)-50)*0.08),30,82),
+   ab:abilityOf(n)};
+ });
+}
+
+/* ===== 卒業記念競走 ===== */
+function scrGradRace(){
+ var mateKeys=['npc_f2','npc_f7','npc_m6','npc_m9','npc_f10'];
+ var mates=mateKeys.map(function(k){
+  var n=null;
+  for(var i=0;i<NPCS.length;i++)if(NPCS[i].key===k)n=NPCS[i];
+  var s={};for(var q in n.s)s[q]=Math.max(20,Math.round(n.s[q]*0.82));
+  var c={};for(var p2 in n)c[p2]=n[p2];
+  c.s=s;c.cls='訓練生';
+  return c;
+ });
+ var ctx={gr:'ippan',tier:0,name:'卒業記念競走',venue:'養成所',grad:1};
+ var boats=assignFrames([plBoat(50)].concat(mates.map(function(n){return npcBoat(n,rint(45,60),1);})));
+ stage([{key:pKey('serious'),name:G.p.name},{key:'npc_f2',name:'花咲 ひなた'}]);
+ story([
+  'ついに迎えた<b>卒業記念競走</b>。1年間の成果を、6艇のデッドヒートにぶつける時だ。',
+  'ひなた「'+esc('泣いても笑っても最後の一本！ 全力で行こうね！')+'」'
+ ],function(){scrShussohyo(boats,ctx,function(){startPhase(boats,ctx,function(res){afterGrad(res,boats);});});},'枠番抽選へ');
+}
+function afterGrad(res,boats){
+ var me=null;
+ for(var i=0;i<boats.length;i++)if(boats[i].isP)me=boats[i];
+ var flMe=me.f||me.l;
+ var pos=flMe?7:(res.order.indexOf(me)+1);
+ var p=G.p,grade,lines;
+ if(pos===1){
+  grade='首席';
+  for(var k in p.s)p.s[k]=clamp(p.s[k]+3,1,100);
+  lines=['<b class="imp">卒業記念競走、優勝！！</b>','教官「立派になったな。──プロの水面でも、その走りを忘れるな」','<b>首席卒業！ 全能力+3</b>'];
+ }else if(pos<=3){
+  grade='優等';
+  up(G,'st',2);up(G,'tn',2);up(G,'me',2);
+  lines=['卒業記念競走 '+pos+'着。','胸を張って養成所を巣立てる成績だ。<b>優等卒業（スタート・旋回・メンタル+2）</b>'];
+ }else{
+  grade='卒業';
+  up(G,'me',2);
+  lines=[(flMe?'<span class="warn">まさかのスタート事故…。</span>':'卒業記念競走 '+pos+'着。'),'悔しさも糧だ。プロの水面で必ず見返してやる。<b>メンタル+2</b>'];
+ }
+ G.fl.grad=grade;
+ scrRaceResult(res,{name:'卒業記念競走',gr:'ippan'},null,function(){
+  stage([{key:pKey(pos<=3?'happy':'normal'),name:p.name}]);
+  story(lines,proDebut,'プロの世界へ');
+ });
+}
+function proDebut(){
+ G.phase='pro';G.year=2;G.month=4;
+ G.p.age=18;G.p.debutY=1;G.p.cond=100;
+ autosave();topbar();bg('bg_stadium');
+ stage([{key:pKey('happy'),name:G.p.name}]);
+ story([
+  '<b class="imp">プロデビュー！</b>　登録手続きを終え、あなたは正式にB2級のボートレーサーになった。',
+  '毎月「斡旋（出走依頼）」を受けて節（開催）を走り、賞金と勝率を積み上げよう。',
+  '<b>年2回（5月・11月締め）の級別審査</b>でB2→B1→A2→A1と駆け上がれ。',
+  'A1級になれば、G1・SGの舞台が待っている。'+(G.p.sex==='f'?'女子戦ルートの頂点・<b>クイーンズクライマックス</b>、そして<b>グランプリ</b>を目指せ！':'目指すは最高峰──<b>グランプリ制覇</b>だ！'),
+  '<span class="dim small">F（フライング）には斡旋停止の重いペナルティ。スタートは慎重かつ大胆に。</span>'
+ ],proHome,'デビュー節へ向かう');
+}
+
+/* ===== プロ編：ホーム＆カレンダー ===== */
+function proHome(){
+ G.phase='pro';topbar();bg('bg_stadium');
+ var p=G.p;
+ stage([{key:pKey(p.cond<35?'tired':'normal'),name:p.name}]);
+ var lines=['<b>'+G.year+'年目 '+G.month+'月</b>　'+clsChip(p.cls)+'　デビュー'+p.debutY+'年目・'+p.age+'歳',
+  '今年の獲得賞金：'+fmtMan(G.rec.prizeY)+'　／　体力：'+Math.round(p.cond)];
+ if(G.susp>0)lines.push('<span class="warn">斡旋停止中（あと'+G.susp+'ヶ月）──Fのペナルティは重い…。</span>');
+ if(G.inj>0)lines.push('<span class="warn">負傷療養中（あと'+G.inj+'ヶ月）</span>');
+ if(G.pend)lines.push('<span class="dim small">級別審査確定：'+G.pend.m+'月から '+G.pend.cls+' 級</span>');
+ if(G.news.length)lines.push('<span class="dim small">📰 '+G.news.slice(-2).map(esc).join('／')+'</span>');
+ tx(lines.map(function(s){return '<p>'+s+'</p>';}).join(''));
+ var blocked=G.susp>0||G.inj>0;
+ var btns=[];
+ if(!blocked){
+  btns.push({t:'🚤 斡旋を受ける（出走）',c:'pri',fn:scrOffers});
+  btns.push({t:'訓練する',fn:scrTrainMenu});
+  btns.push({t:'休養する',fn:doRest});
+ }else{
+  btns.push({t:(G.inj>0?'療養して過ごす':'謹慎して過ごす'),c:'pri',fn:doRest});
+  btns.push({t:'訓練する（軽め）',fn:scrTrainMenu});
+ }
+ btns.push({t:'ステータス',fn:function(){scrStatus(proHome);}});
+ btns.push({t:'セーブ',c:'sub',fn:saveModal});
+ if(p.debutY>=3)btns.push({t:'引退を考える…',c:'sub',fn:retireConfirm});
+ menu(btns);
+}
+function endMonth(){
+ if(G.phase!=='pro')return advanceMonth();
+ var pool=EV_PRO.filter(function(e){return !e.cond||e.cond(G);});
+ if(chance(0.30))return runEvent(pick(pool),advanceMonth);
+ advanceMonth();
+}
+function advanceMonth(){
+ var p=G.p;
+ G.month++;
+ if(G.month>12){G.month=1;G.year++;}
+ if(G.susp>0)G.susp--;
+ if(G.inj>0)G.inj--;
+ p.cond=clamp(p.cond+3,0,100);
+ p.w=clamp(p.w+rnd(-0.25,0.35),p.wmin-2.5,p.wmin+9);
+ if(G.month===1){
+  G.rec.hist.push({y:G.year-1,prize:Math.round(G.rec.prizeY),cls:p.cls,champs:G.rec.champs});
+  G.rec.prizeY=0;
+  p.age++;
+  if(p.age>=35){
+   var dk=['st','tn','ik','ta'];
+   for(var i=0;i<dk.length;i++)if(chance(0.55))p.s[dk[i]]=Math.max(20,p.s[dk[i]]-rint(0,2));
+  }
+ }
+ if(G.month===4&&G.phase==='pro')p.debutY++;
+ autosave();topbar();
+ if(G.phase==='pro'&&p.age>=45)return retireForced('45歳──規定により、長いレーサー人生に区切りをつけた。');
+ if(G.phase==='pro'&&(G.month===5||G.month===11)){
+  if(G.year===2&&G.month===5){
+   G.per={starts:0,pts:0,t2:0,t3:0,acc:0,f:0,wins:0};
+   return checkApply(proHome);
+  }
+  return scrReview();
+ }
+ return checkApply(proHome);
+}
+function checkApply(cont){
+ if(G.pend&&G.month===G.pend.m){
+  var old=G.p.cls,nc=G.pend.cls;
+  G.p.cls=nc;G.pend=null;
+  if(CLS_ORDER[nc]>CLS_ORDER[G.rec.maxCls])G.rec.maxCls=nc;
+  if(CLS_ORDER[nc]>CLS_ORDER[old]){
+   bg('bg_podium');stage([{key:pKey('happy'),name:G.p.name}]);
+   pushNews(nc+'級昇格');
+   return story(['<b class="imp">'+nc+'級 昇格！！</b>','新しい級での斡旋が始まる。'+(nc==='A1'?'──G1・SGへの扉が、ついに開いた！':'戦いの舞台が、一段上がった。')],cont);
+  }
+  if(CLS_ORDER[nc]<CLS_ORDER[old]){
+   stage([{key:pKey('tired'),name:G.p.name}]);
+   pushNews(nc+'級へ降格');
+   return story(['<span class="warn"><b>'+nc+'級へ降格…。</b></span>','下を向いている暇はない。ここから、もう一度はい上がる。'],cont);
+  }
+ }
+ cont();
+}
+
+/* ===== 級別審査 ===== */
+function judgeCls(per,cur){
+ var N=per.starts;
+ if(!N)return CLS_ORDER[cur]>0?ord2cls(CLS_ORDER[cur]-1):'B2';
+ var win=per.pts/N,t2=per.t2/N,t3=per.t3/N,ar=per.acc/N;
+ if(ar>0.70)return 'B2';
+ if(win>=6.20&&t2>=0.30&&t3>=0.40&&N>=18)return 'A1';
+ if(win>=5.40&&t2>=0.25&&N>=16)return 'A2';
+ if(win>=2.00&&N>=10)return 'B1';
+ return 'B2';
+}
+function scrReview(){
+ var per=G.per,cur=G.p.cls;
+ var nc=judgeCls(per,cur);
+ var applyM=G.month===5?7:1;
+ G.pend={cls:nc,m:applyM};
+ var N=per.starts;
+ var win=N?per.pts/N:0;
+ bg('bg_pit');stage([{key:pKey('serious'),name:G.p.name}]);
+ var rows=[
+  ['出走回数',N+'走'],
+  ['勝率',N?win.toFixed(2):'－'],
+  ['2連対率',(N?Math.round(per.t2/N*100):0)+'%'],
+  ['3連対率',(N?Math.round(per.t3/N*100):0)+'%'],
+  ['事故率',N?(per.acc/N).toFixed(2):'0.00'],
+  ['期間中F',per.f+'回']
+ ];
+ var warnTxt='';
+ if(nc==='B2'&&cur==='B2'&&G.p.debutY>=4&&win<2.0&&N>0){
+  G.warn++;
+  warnTxt=G.warn>=2?'<p class="warn"><b>2期連続の著しい成績不振──引退勧告。</b></p>':'<p class="warn">成績不振による<b>引退勧告の警告</b>を受けた…。次の期も不振なら引退勧告となる。</p>';
+ }else{
+  G.warn=0;
+ }
+ tx('<b>級別審査</b>（'+(G.month===5?'集計：前年11月〜4月':'集計：5月〜10月')+'）'
+ +'<table class="tbl">'+rows.map(function(r){return '<tr><td>'+r[0]+'</td><td>'+r[1]+'</td></tr>';}).join('')+'</table>'
+ +'<p>判定：'+clsChip(cur)+' → <b style="font-size:16px">'+clsChip(nc)+'</b>　<span class="dim small">（'+applyM+'月から適用）</span></p>'
+ +warnTxt
+ +'<p class="dim small">基準：A1＝勝率6.20・2連対30%・3連対40%・18走以上／A2＝5.40・2連対25%・16走／B1＝2.00・10走（出走数は本作換算）。事故率0.70超は無条件B2。F回数もここでリセット。</p>');
+ G.per={starts:0,pts:0,t2:0,t3:0,acc:0,f:0,wins:0};
+ var doom=G.warn>=2;
+ menu([{t:'つづける',c:'pri',fn:function(){
+  if(doom)return retireForced('引退勧告を受け入れ、静かにヘルメットを置いた。');
+  checkApply(proHome);
+ }}]);
+}
+
+/* ===== 斡旋（出走オファー） ===== */
+function npcYearPrize(n){
+ var b={A1:6500,A2:2600,B1:1100,B2:420}[n.cls]||500;
+ return b*(0.7+Math.random()*0.9);
+}
+function gpRank(){
+ var mine=G.rec.prizeY;
+ var list=NPCS.map(npcYearPrize);
+ for(var i=0;i<26;i++)list.push(3000+Math.random()*11000);
+ var r=1;
+ for(var j=0;j<list.length;j++)if(list[j]>mine)r++;
+ return r;
+}
+function qcRank(){
+ var mine=G.rec.prizeY;
+ var list=NPCS.filter(function(n){return n.sex==='f';}).map(npcYearPrize);
+ for(var i=0;i<6;i++)list.push(1500+Math.random()*4200);
+ var r=1;
+ for(var j=0;j<list.length;j++)if(list[j]>mine)r++;
+ return r;
+}
+function curWin(){var r=G.rec;return r.starts?r.pts/r.starts:0;}
+function sgQual(){
+ if(curWin()>=6.0)return true;
+ if(G.rec.titles.some(function(t){return t.g==='G1'||t.g==='SG'||t.g==='PG1';}))return true;
+ if(G.per.starts>=6&&G.per.pts/G.per.starts>=6.3)return true;
+ return false;
+}
+function offersFor(){
+ var p=G.p,m=G.month,of=[];
+ var co=CLS_ORDER[p.cls];
+ RANKINFO={gp:null,qc:null};
+ function mk(gr,name){
+  var g=GR[gr];
+  return {gr:gr,name:name||g.t,venue:pick(VENUES),win:gr==='g1'?rint(640,1100):g.win};
+ }
+ of.push(mk('ippan'));
+ if(p.sex==='f'&&p.debutY<16)of.push(mk('venus'));
+ if(co>=1&&chance(0.78))of.push(mk('g3',pick(G3NAMES)));
+ if(p.sex==='f'&&chance(0.55))of.push(mk('lg3'));
+ if(co>=2&&[1,2,4,6,9,10].indexOf(m)>=0&&chance(0.8))of.push(mk('g2',pick(G2NAMES)));
+ if(p.sex==='f'&&m===4)of.push(mk('lgas'));
+ if(p.sex==='f'&&m===11&&co>=1)of.push(mk('lgcc'));
+ if(p.cls==='A1'&&chance(0.7))of.push(mk('g1'));
+ var sg=SG_CAL[m];
+ if(sg&&p.cls==='A1'){
+  if(m===12){
+   var rk=gpRank();RANKINFO.gp=rk;
+   if(rk<=18){var o=mk('gp','グランプリ');o.venue='住之江';of.push(o);}
+  }else if(sgQual()){
+   of.push(mk('sg',sg));
+  }
+ }
+ if(p.sex==='f'){
+  if(m===2&&(co>=2||curWin()>=5.5))of.push(mk('sqm'));
+  if(m===8&&(co>=2||curWin()>=5.0))of.push(mk('lch'));
+  if(m===12){var rq=qcRank();RANKINFO.qc=rq;if(rq<=12){var o2=mk('qc');o2.venue='住之江';of.push(o2);}}
+ }
+ return of.slice(0,6);
+}
+function scrOffers(){
+ var offs=offersFor();
+ bg('bg_pit');stage([]);
+ var head='<b>'+G.month+'月の斡旋</b><p class="dim small">出走する節をひとつ選ぼう。節は［前検→整備→予選3走→準優→優勝戦］の流れ。グレードが高いほど賞金も格も上だ。</p>';
+ if(G.month===12){
+  if(RANKINFO.gp!=null)head+='<p class="small">年間賞金ランキング：あなたは<b>'+RANKINFO.gp+'位</b>'+(RANKINFO.gp<=18?'<span class="imp">──グランプリ出場圏内！</span>':'（グランプリは上位18名）')+'</p>';
+  if(RANKINFO.qc!=null)head+='<p class="small">女子年間賞金ランキング：<b>'+RANKINFO.qc+'位</b>'+(RANKINFO.qc<=12?'<span class="imp">──クイーンズクライマックス出場圏内！</span>':'（QCは上位12名）')+'</p>';
+ }
+ tx(head);
+ var btns=offs.map(function(o){
+  return {t:gbadge(o.gr)+' '+esc(o.venue)+'　'+esc(o.name)+'<small>優勝賞金 '+fmtMan(o.win)+'</small>',fn:function(){startMeet(o);}};
+ });
+ btns.push({t:'もどる',fn:proHome});
+ menu(btns);
+}
+
+/* ===== 引退・エンディング ===== */
+function retireConfirm(){
+ modal('<h3>引退しますか？</h3><p class="small">引退するとエンディングへ進み、このキャリアは終了します。</p>',[
+  {t:'引退する',c:'warn2',fn:function(){closeModal();scrEnding('自らの意思で、レーサー人生に幕を下ろした。');}},
+  {t:'まだ走る',c:'pri',fn:closeModal}]);
+}
+function retireForced(reason){scrEnding(reason);}
+function scrEnding(reason){
+ G.phase='ended';
+ bg('bg_ending');stage([{key:pKey('win'),name:G.p.name}]);
+ var r=G.rec,N=r.starts,p=G.p;
+ var wr=N?(r.pts/N).toFixed(2):'0.00';
+ var sc=0;
+ for(var i=0;i<r.titles.length;i++){
+  sc+=({SG:60,PG1:45,G1:30,G2:12,G3:6,VS:2,'一般':1})[r.titles[i].g]||1;
+ }
+ var hasGP=r.titles.some(function(t){return t.name==='グランプリ';});
+ var hasQC=r.titles.some(function(t){return t.name.indexOf('クイーンズ')>=0;});
+ if(hasGP)sc+=60;
+ if(hasQC)sc+=50;
+ sc+=r.wins*0.15+r.prize/2000+(CLS_ORDER[r.maxCls]*5)+(r.maxCls==='A1'?10:0);
+ var title=sc>=170?'艇界のレジェンド':sc>=110?'水上のスーパースター':sc>=60?'トップレーサー':sc>=28?'実力派レーサー':sc>=10?'堅実派レーサー':'不屈の苦労人';
+ var hist='';
+ if(r.hist.length){
+  hist='<p class="small"><b>年度別あゆみ</b></p><table class="tbl">'+r.hist.slice(-10).map(function(h){
+   return '<tr><td>'+h.y+'年目</td><td>'+h.cls+'</td><td class="tl">'+fmtMan(h.prize)+'</td></tr>';
+  }).join('')+'</table>';
+ }
+ var tl=r.titles.length
+  ?'<p class="small"><b>獲得タイトル（'+r.titles.length+'）</b><br>'+r.titles.map(function(t){return esc(t.y+'年目 '+t.name)+'<span class="dim">('+t.g+')</span>';}).join('<br>')+'</p>'
+  :'<p class="dim small">タイトル獲得：なし</p>';
+ tx('<h2>引退</h2><p>'+esc(reason)+'</p>'
+ +'<table class="tbl">'
+ +'<tr><td>選手生活</td><td class="tl">'+p.debutY+'年（'+p.age+'歳で引退）</td></tr>'
+ +'<tr><td>最高級別</td><td class="tl">'+r.maxCls+'（最終 '+p.cls+'）</td></tr>'
+ +'<tr><td>通算出走</td><td class="tl">'+N+'走　'+r.wins+'勝（勝率 '+wr+'）</td></tr>'
+ +'<tr><td>優勝</td><td class="tl">'+r.champs+'回（優出 '+r.finals+'回）</td></tr>'
+ +'<tr><td>通算獲得賞金</td><td class="tl">'+fmtMan(r.prize)+'</td></tr>'
+ +'<tr><td>F／L</td><td class="tl">F'+r.f+'回／L'+r.l+'回</td></tr>'
+ +'</table>'
+ +(hasGP?'<p class="imp" style="text-align:center;font-size:16px">― 賞金王 ―</p>':'')
+ +(hasQC?'<p class="imp" style="text-align:center;font-size:16px">― 賞金女王 ―</p>':'')
+ +tl+hist
+ +'<div class="shogo">称号：<b>'+title+'</b></div>'
+ +'<p class="dim small" style="text-align:center">長い間、お疲れさまでした。</p>');
+ menu([{t:'タイトルへ',c:'pri',fn:scrTitle}]);
+}
+
+/* ===== 節（開催）フロー ===== */
+function addPrize(v){
+ G.rec.prize+=v;G.rec.prizeY+=v;
+ if(G.meet)G.meet.prizeGot=(G.meet.prizeGot||0)+v;
+}
+function posPts(i,ctx){
+ var base=[10,8,6,4,2,1][i]||0;
+ return base+((ctx.semi||ctx.final)?1:0);
+}
+function applyPlayerRace(res,ctx,boats){
+ var me=null;
+ for(var i=0;i<boats.length;i++)if(boats[i].isP)me=boats[i];
+ var rec=G.rec,per=G.per;
+ rec.starts++;per.starts++;
+ if(me.f){
+  rec.f++;per.f++;
+  var harsh=me.stv<-0.05;
+  var ap=(ctx.final?30:20)+(harsh?10:0);
+  rec.acc+=ap;per.acc+=ap;
+  return {f:1,harsh:harsh};
+ }
+ if(me.l){
+  rec.l++;rec.acc+=20;per.acc+=20;
+  return {l:1};
+ }
+ var idx=res.order.indexOf(me);
+ var myAcc=(res.acc&&res.acc.b===me)?res.acc:null;
+ var pos=idx+1;
+ var pts=(myAcc&&myAcc.dnf)?0:posPts(idx,ctx);
+ rec.pts+=pts;per.pts+=pts;
+ if(!(myAcc&&myAcc.dnf)){
+  if(pos===1){rec.wins++;per.wins++;}
+  if(pos<=2){rec.t2++;per.t2++;}
+  if(pos<=3){rec.t3++;per.t3++;}
+ }
+ var out={pos:pos,pts:pts,pay:0,dnf:!!(myAcc&&myAcc.dnf)};
+ if(myAcc){
+  var ap2=myAcc.dnf?10:15;
+  rec.acc+=ap2;per.acc+=ap2;
+  out.acc=myAcc;
+  if(myAcc.dnf&&chance(0.30)){G.inj=Math.max(G.inj,1);out.inj=1;}
+ }
+ var pay=Math.round([10,7,5,4,3,2][Math.min(idx,5)]*GR[ctx.gr].mul);
+ addPrize(pay);out.pay=pay;
+ return out;
+}
+function startMeet(off){
+ G.meet={off:off,rd:0,myPts:0,races:0,parts:buildField(off),motor:null,mr:0,prizeGot:0,champName:null};
+ scrMaekenRoll();
+}
+function scrMaekenRoll(){
+ var M=G.meet;
+ var pow=rint(28,82);
+ M.motor={no:rint(11,79),pow:pow,base:pow};
+ M.mr=Math.round(pow*0.55+rnd(-4,8));
+ scrMaeken();
+}
+function motorHint(pow){
+ if(pow>=68)return '<span class="ok">気配は上々。「これは超抜級かもしれん」と整備士がささやく。</span>';
+ if(pow>=52)return '出足は悪くない。中堅どころの機力か。';
+ if(pow>=40)return 'うーん、平凡な足。整備で何とか上積みしたい。';
+ return '<span class="warn">明らかに出ていない…これはハズレ機か！？ 整備の腕の見せ所だ。</span>';
+}
+function scrMaeken(){
+ var M=G.meet,p=G.p;
+ topbar();bg('bg_pit');stage([{key:pKey('serious'),name:p.name}]);
+ var wOver=p.w-p.wmin;
+ var lines=['<b>'+esc(M.off.venue)+'　'+esc(M.off.name)+'</b>　'+gbadge(M.off.gr)+'　前検日',
+  'モーター抽選──　<b>'+M.motor.no+'号機</b>（2連率 '+M.mr+'%）',
+  motorHint(M.motor.pow),
+  '体重測定：<b>'+p.w.toFixed(1)+'kg</b>（最低 '+p.wmin.toFixed(1)+'kg）'+(wOver<=0.05?'　<span class="ok">ベスト体重！</span>':wOver>2?'　<span class="warn">+'+wOver.toFixed(1)+'kg…重さはターンの敵だ</span>':''),
+  '<span class="dim small">この節の参加は18名。予選3走の得点上位12名が準優勝戦、各組3着以内が優勝戦に進む。</span>'];
+ tx(lines.map(function(s){return '<p>'+s+'</p>';}).join(''));
+ var btns=[{t:'🔧 整備にかかる',c:'pri',fn:scrSeibi}];
+ if(wOver>0.4)btns.push({t:'ギリギリまで絞る（体力-8）',fn:function(){
+  p.w=Math.max(p.wmin,p.w-rnd(0.4,0.9));
+  p.cond=clamp(p.cond-8,0,100);
+  scrMaeken();
+ }});
+ menu(btns);
+}
+function scrSeibi(){
+ var M=G.meet;
+ bg('bg_pit');
+ tx(['ピットで整備開始。ペラを叩き、ギヤケースを覗き込む。','<span class="dim small">整備力が高いほど、機力アップの上振れが大きい。</span>'].map(function(s){return '<p>'+s+'</p>';}).join(''));
+ menu([{t:'🔧 ペラ調整に集中する',c:'pri',fn:function(){
+  var se=G.p.s.se;
+  var g=rint(2,4)+rint(0,Math.round(4+se*0.13));
+  M.motor.pow=clamp(M.motor.pow+g,20,90);
+  var c=g>=12?'<span class="imp">会心の調整！ 足が見違えるほど良くなった！（機力+'+g+'）</span>':g>=7?'手応えあり。回り足に伸びが付いた。（機力+'+g+'）':'微調整に留まった…。（機力+'+g+'）';
+  story([c,'準備は整った。いよいよ予選初日！'],runQual,'予選1走目へ');
+ }}]);
+}
+function runQual(){
+ var M=G.meet;
+ M.rd++;
+ var opp=shuffle(M.parts).slice(0,5);
+ M.curOpp=opp;
+ var ctx={gr:M.off.gr,tier:GR[M.off.gr].tier,name:'予選 第'+M.rd+'走',venue:M.off.venue};
+ var boats=assignFrames([plBoat(M.motor.pow)].concat(opp.map(function(o){
+  var b=npcBoat(o.n,o.motor,o.form);b.part=o;return b;
+ })));
+ M.ctx=ctx;M.boats=boats;
+ scrShussohyo(boats,ctx,function(){startPhase(boats,ctx,function(res){afterQualRace(res);});});
+}
+function bgPts(part){
+ var r=part.ab*0.62+Math.random()*52;
+ return r>82?10:r>70?8:r>58?6:r>45?4:r>32?2:1;
+}
+function afterQualRace(res){
+ var M=G.meet;M.races++;
+ var out=applyPlayerRace(res,M.ctx,M.boats);
+ for(var i=0;i<res.order.length;i++){
+  var b=res.order[i];
+  if(b.part)b.part.pts+=(res.acc&&res.acc.b===b&&res.acc.dnf)?0:([10,8,6,4,2,1][i]||0);
+ }
+ if(!out.f&&!out.l)M.myPts+=out.pts;
+ for(var j=0;j<M.parts.length;j++){
+  var pt=M.parts[j];
+  if(M.curOpp.indexOf(pt)<0)pt.pts+=bgPts(pt);
+ }
+ scrRaceResult(res,M.ctx,out,function(){
+  if(out.f||out.l||out.inj)return meetAbort(out);
+  if(M.rd<3)return runQual();
+  return scrStandings();
+ });
+}
+function scrStandings(){
+ var M=G.meet;
+ var list=M.parts.map(function(p){return {part:p,name:p.n.name,cls:p.n.cls,pts:p.pts,me:false,tb:p.ab+Math.random()*6};});
+ list.push({part:null,name:G.p.name,cls:G.p.cls,pts:M.myPts,me:true,tb:55+Math.random()*6});
+ list.sort(function(a,b){return b.pts-a.pts||b.tb-a.tb;});
+ var myRank=0;
+ for(var i=0;i<list.length;i++)if(list[i].me)myRank=i+1;
+ M.qualList=list;M.myRank=myRank;
+ bg('bg_result');stage([]);
+ var rows=list.slice(0,12).map(function(x,i){
+  return '<tr class="'+(x.me?'me':'')+'"><td>'+(i+1)+'</td><td class="tl">'+esc(x.name)+'</td><td>'+esc(x.cls)+'</td><td>'+x.pts+'点</td></tr>';
+ }).join('');
+ if(myRank>12)rows+='<tr><td colspan="4" class="dim">…</td></tr><tr class="me"><td>'+myRank+'</td><td class="tl">'+esc(G.p.name)+'</td><td>'+esc(G.p.cls)+'</td><td>'+M.myPts+'点</td></tr>';
+ tx('<b>予選最終成績</b>　<span class="dim small">上位12名が準優勝戦（2個レース）へ</span><table class="tbl"><tr class="hd"><td>順位</td><td class="tl">選手</td><td>級</td><td>得点</td></tr>'+rows+'</table>');
+ if(myRank<=12){
+  menu([{t:'🔥 準優勝戦へ！（予選'+myRank+'位通過）',c:'pri',fn:runSemi}]);
+ }else{
+  menu([{t:'予選敗退…',fn:function(){
+   simRestOfMeet();
+   meetEnd('予選'+myRank+'位で敗退──この悔しさは、次の水面で晴らす。');
+  }}]);
+ }
+}
+function simGroup(g){
+ var scored=g.map(function(x){
+  var ab=x.part?x.part.ab:55;
+  var mo=x.part?x.part.motor:50;
+  return {x:x,sc:ab*0.9+mo*0.3+Math.random()*45};
+ });
+ scored.sort(function(a,b){return b.sc-a.sc;});
+ return scored.slice(0,3).map(function(s){return s.x;});
+}
+function runSemi(){
+ var M=G.meet;
+ var top12=M.qualList.slice(0,12);
+ var idxA=[0,3,4,7,8,11],idxB=[1,2,5,6,9,10];
+ var gA=idxA.map(function(i){return top12[i];});
+ var gB=idxB.map(function(i){return top12[i];});
+ var meInA=gA.some(function(x){return x.me;});
+ var myG=meInA?gA:gB;
+ var otherG=meInA?gB:gA;
+ M.otherTop3=simGroup(otherG);
+ var opp=myG.filter(function(x){return !x.me;});
+ var ctx={gr:M.off.gr,tier:GR[M.off.gr].tier,name:'準優勝戦',venue:M.off.venue,semi:1};
+ var boats=assignFrames([plBoat(M.motor.pow)].concat(opp.map(function(x){
+  var b=npcBoat(x.part.n,x.part.motor,x.part.form);b.part=x.part;return b;
+ })));
+ M.ctx=ctx;M.boats=boats;
+ scrShussohyo(boats,ctx,function(){startPhase(boats,ctx,function(res){afterSemi(res);});});
+}
+function afterSemi(res){
+ var M=G.meet;M.races++;
+ var out=applyPlayerRace(res,M.ctx,M.boats);
+ scrRaceResult(res,M.ctx,out,function(){
+  if(out.f||out.l||out.inj)return meetAbort(out);
+  if(out.pos<=3&&!out.dnf){
+   M.finalMine=res.order.slice(0,3);
+   return runFinal();
+  }
+  simRestOfMeet();
+  meetEnd('準優'+out.pos+'着で敗退──優出まで、あと一歩だった。');
+ });
+}
+function runFinal(){
+ var M=G.meet;
+ var mine=M.finalMine;
+ var others=M.otherTop3;
+ var boats=[];
+ for(var i=0;i<3;i++){
+  var mb=mine[i];
+  if(mb){
+   var nb1;
+   if(mb.isP){nb1=plBoat(M.motor.pow);}
+   else{nb1=npcBoat(mb.part.n,mb.part.motor,mb.part.form);nb1.part=mb.part;}
+   nb1.frame=i*2+1;nb1.course=i*2+1;
+   boats.push(nb1);
+  }
+  var ox=others[i];
+  if(ox){
+   var nb2=npcBoat(ox.part.n,ox.part.motor,ox.part.form);
+   nb2.part=ox.part;
+   nb2.frame=i*2+2;nb2.course=i*2+2;
+   boats.push(nb2);
+  }
+ }
+ boats.sort(function(a,b){return a.frame-b.frame;});
+ for(var f2=0;f2<boats.length;f2++){boats[f2].frame=f2+1;boats[f2].course=f2+1;}
+ var ctx={gr:M.off.gr,tier:GR[M.off.gr].tier,name:'優勝戦',venue:M.off.venue,final:1};
+ M.ctx=ctx;M.boats=boats;
+ var riv=null,best=-1;
+ for(var j=0;j<boats.length;j++){
+  var b=boats[j];
+  if(!b.isP&&b.q){var ab=abilityOf({s:b.s});if(ab>best){best=ab;riv=b;}}
+ }
+ var pre=['<b>優勝戦、枠番確定！</b>　準優勝戦の着順により枠が決まる。'];
+ if(riv)pre.push(riv.frame+'号艇・'+esc(riv.name)+'「'+esc(riv.q)+'」');
+ if(GR[M.off.gr].tier>=4)pre.push('<span class="imp">超満員のスタンド。ファンファーレが、夜空に響き渡る──。</span>');
+ stage(riv?[{key:pKey('serious'),name:G.p.name},{key:riv.key,name:riv.name}]:[{key:pKey('serious'),name:G.p.name}]);
+ story(pre,function(){scrShussohyo(boats,ctx,function(){startPhase(boats,ctx,function(res){afterFinal(res);});});},'出走表へ');
+}
+function afterFinal(res){
+ var M=G.meet;M.races++;
+ var out=applyPlayerRace(res,M.ctx,M.boats);
+ var champ=false;
+ if(!out.f&&!out.l){
+  G.rec.finals++;
+  var lad=[1,0.40,0.25,0.17,0.12,0.09];
+  var bonus=out.dnf?Math.round(M.off.win*0.08):Math.round(M.off.win*lad[Math.min(out.pos-1,5)]);
+  addPrize(bonus);
+  out.bonus=bonus;
+  if(out.pos===1&&!out.dnf){champ=true;M.champName=G.p.name;}
+ }
+ out.champ=champ;
+ scrRaceResult(res,M.ctx,out,function(){
+  if(champ){G.rec.champs++;return scrChampion();}
+  if(out.f||out.l||out.inj)return meetAbort(out);
+  simRestOfMeet();
+  meetEnd('優出'+out.pos+'着。表彰台'+(out.pos<=3?'には立った':'は遠かった')+'──確かな手応えと課題を得た。');
+ });
+}
+function scrChampion(){
+ var M=G.meet,off=M.off,grm=GR[off.gr];
+ bg('bg_podium');stage([{key:pKey('win'),name:G.p.name}]);
+ if(grm.tier>=1||off.gr==='venus'){
+  G.rec.titles.push({y:G.year,name:off.name,g:grm.g});
+ }
+ pushNews(off.name+'優勝');
+ var lines=['<div class="champflash">🏆</div><b class="imp" style="font-size:17px">'+esc(off.venue)+'　'+esc(off.name)+'　優勝！！</b>',
+  '優勝賞金 <b>'+fmtMan(off.win)+'</b> を獲得！'];
+ if(off.gr==='gp')lines.push('<span class="imp">年間王者──「賞金王」の称号は、あなたのものだ！！ 艇界の頂点に立った瞬間である！</span>');
+ else if(off.gr==='qc')lines.push('<span class="imp">ティアラとともに「賞金女王」の栄冠！ 女子レーサーの頂点に立った！</span>');
+ else if(grm.tier>=4)lines.push('<span class="imp">場内は割れんばかりの大歓声──あなたの名が、艇界の歴史に刻まれた！</span>');
+ else if(grm.tier>=2)lines.push('表彰台の頂点で観るスタンドの景色。確実に、頂が近づいている。');
+ else lines.push('積み上げた努力が、ひとつの優勝という形になった。');
+ story(lines,function(){meetEnd(null,true);},'ウイニングラン！');
+}
+function simRestOfMeet(){
+ var M=G.meet;
+ if(!M||M.champName)return;
+ var best=null,bs=-1;
+ for(var i=0;i<M.parts.length;i++){
+  var p=M.parts[i];
+  var sc=p.pts+p.ab*0.2+Math.random()*20;
+  if(sc>bs){bs=sc;best=p;}
+ }
+ if(best){
+  M.champName=best.n.name;M.champQ=best.n.q||'';
+  if(GR[M.off.gr].tier>=3)pushNews(best.n.name+'が'+M.off.name+'制覇');
+ }
+}
+function meetEnd(msg,champ){
+ var M=G.meet;
+ if(!M)return proHome();
+ simRestOfMeet();
+ var p=G.p;
+ var cost=Math.max(8,20-p.s.ta*0.10)*(0.6+M.races*0.12);
+ p.cond=clamp(p.cond-cost,0,100);
+ p.w=clamp(p.w-rnd(0,0.6),p.wmin-2.5,p.wmin+9);
+ var lines=['<b>節終了：'+esc(M.off.venue)+'　'+esc(M.off.name)+'</b>',
+  'この節：'+M.races+'走／予選得点 '+M.myPts+'点／獲得賞金 '+fmtMan(M.prizeGot||0)];
+ if(msg)lines.push(msg);
+ if(M.champName&&M.champName!==G.p.name)lines.push('優勝は <b>'+esc(M.champName)+'</b>。'+(M.champQ?'「'+esc(M.champQ)+'」':''));
+ G.meet=null;
+ stage([{key:pKey(champ?'win':(p.cond<35?'tired':'normal')),name:p.name}]);
+ story(lines,endMonth,'帰路につく');
+}
+function meetAbort(out){
+ var M=G.meet;
+ simRestOfMeet();
+ var p=G.p;
+ p.cond=clamp(p.cond-12,0,100);
+ var lines=[];
+ if(out.f){
+  var n=G.per.f;
+  var mon=n<=1?1:n===2?2:6;
+  if(out.harsh)mon+=1;
+  G.susp+=mon;
+  lines=['<span class="warn" style="font-size:16px"><b>フライング──。</b></span>',
+   '大時計より早くスタートラインを通過してしまった。即日帰郷、重い足取りでピットを後にする…。',
+   out.harsh?'<span class="warn">しかも0.05秒を超える「非常識なF」。ペナルティが加重される。</span>':'',
+   '<b>今期F'+n+'回目：約'+mon+'ヶ月（'+mon*30+'日）の斡旋停止＋事故点</b>',
+   '<span class="dim small">F回数は5月・11月にリセット。それまでは慎重なスタートを。</span>'];
+  pushNews('F'+n+'で'+mon+'ヶ月斡旋停止');
+ }else if(out.l){
+  G.susp+=1;
+  lines=['<span class="warn"><b>出遅れ──大時計はとうに回っていた。</b></span>','選手責任のLにより、30日間の斡旋停止と事故点が付いた。'];
+ }else if(out.inj){
+  lines=['<span class="warn">事故による負傷で途中帰郷…。</span>','診断は全治1ヶ月。焦らず、治してから戻ろう。'];
+ }
+ var got=M?(M.prizeGot||0):0;
+ if(got>0)lines.push('<span class="dim small">この節の獲得賞金：'+fmtMan(got)+'</span>');
+ G.meet=null;
+ stage([{key:pKey('tired'),name:p.name}]);
+ story(lines,endMonth,'帰郷する');
+}
+
+/* ===== 出走表・スタート・レース画面 ===== */
+function scrShussohyo(boats,ctx,go){
+ topbar();bg('bg_stadium');stage([]);
+ var rows=boats.map(function(b){
+  return '<tr class="'+(b.isP?'me':'')+'"><td>'+bcN(b.frame)+'</td>'
+  +'<td class="tl">'+esc(b.name)+(b.isP?'<small class="dim">（あなた）</small>':'')+'<br><small class="dim">'+esc(b.cls)+'・'+esc(b.br)+'・'+b.age+'歳'+(b.kd&&b.kd!=='-'?'・'+esc(b.kd):'')+'</small></td>'
+  +'<td>.'+two(b.ast)+'</td><td>'+motDisp(b.motor)+'</td><td>'+formIcon(b.form)+'</td></tr>';
+ }).join('');
+ tx('<b>'+esc(ctx.venue)+'　'+esc(ctx.name)+'</b>　'+(GR[ctx.gr]?gbadge(ctx.gr):'')
+ +'<table class="tbl"><tr class="hd"><td>枠</td><td class="tl">選手</td><td>ST</td><td>機力</td><td>気配</td></tr>'+rows+'</table>'
+ +'<p class="dim small">号艇カラー：1白・2黒・3赤・4青・5黄・6緑／1コースが最有利。STは平均スタートタイミング、機力は整備後のモーター足。</p>');
+ menu([
+  {t:'⏱ スタート進入へ',c:'pri',fn:go},
+  {t:'おまかせST：'+(G.fl.autoST?'<span class="ok">ON</span>':'OFF')+'<small>ONにするとタイミング操作を自動で行う</small>',c:'sub',fn:function(){G.fl.autoST=!G.fl.autoST;scrShussohyo(boats,ctx,go);}}
+ ]);
+}
+function startPhase(boats,ctx,cb){
+ var me=null;
+ for(var i=0;i<boats.length;i++)if(boats[i].isP)me=boats[i];
+ function go(r){
+  if(me){me.stv=r.stv;me.f=r.f;me.l=r.l;}
+  var res=simRace(boats,ctx);
+  scrRaceLive(boats,ctx,res,function(){cb(res);});
+ }
+ if(!me)return go({stv:0.2});
+ if(G.fl.autoST)return go(autoSTroll());
+ scrStartMini(ctx,go);
+}
+function scrStartMini(ctx,done){
+ bg('bg_stadium');stage([]);
+ var big=ctx.tier>=3;
+ tx('<div class="stwrap"><div class="stt">'+esc(ctx.name)+'　スタート進入！</div>'
+ +'<div class="meter"><div class="mzF"></div><div class="mzG"></div><div class="mzL"></div><div class="needle" id="ndl"></div><div class="mticks"><span>F</span><span>.00</span><span>.50</span><span>1.0</span><span>L</span></div></div>'
+ +'<p class="small dim">針が <b>.00〜1.0</b> の緑ゾーン内でタップ！ .00に近いほど好スタート。<br>左の赤に入る前なら<b>フライング(F)</b>、右端まで行くと<b>出遅れ(L)</b>。'
+ +(big?'<br><span class="warn">…大舞台の重圧で、針の動きが乱れる！</span>':'')+'</p></div>');
+ var v=-0.25,stopped=false,raf=0,last=0;
+ var D=1.45+G.p.s.st*0.011;
+ var speed=1.5/D;
+ var jit=big&&G.p.s.me<62;
+ function judge(val){
+  if(val<0)return {f:1,stv:val};
+  if(val>1.0)return {l:1,stv:1.05};
+  return {stv:Math.max(0.01,val)};
+ }
+ function fin(r){
+  if(stopped)return;
+  stopped=true;
+  if(raf)cancelAnimationFrame(raf);
+  done(r);
+ }
+ function frame(t){
+  if(stopped)return;
+  if(!last)last=t;
+  var dt=Math.min((t-last)/1000,0.05);
+  last=t;
+  v+=speed*dt;
+  if(jit&&Math.random()<dt*2.2)v+=rnd(-0.02,0.035);
+  var n=$('ndl');
+  if(n)n.style.left=clamp((v+0.25)/1.5*100,0,100)+'%';
+  if(v>=1.25)return fin(judge(1.2));
+  raf=requestAnimationFrame(frame);
+ }
+ menu([{t:'🕐 ここだ！！',c:'pri big',fn:function(){fin(judge(v));}},
+  {t:'おまかせSTに切り替える',c:'sub',fn:function(){G.fl.autoST=true;fin(autoSTroll());}}]);
+ raf=requestAnimationFrame(frame);
+}
+function scrRaceLive(boats,ctx,res,cb){
+ bg('bg_stadium');stage([]);
+ var lanes=boats.map(function(b){
+  var r=res.order.indexOf(b);
+  if(r<0)r=9;
+  var c=BCOL[b.frame];
+  return '<div class="lane"><span class="bchip" data-r="'+r+'" style="background:'+c.bg+';color:'+c.fg+';border-color:'+c.bd+'">'+b.frame+'</span><span class="lname">'+esc(b.name)+(b.f?' <span class="warn">F</span>':b.l?' <span class="warn">L</span>':'')+'</span></div>';
+ }).join('');
+ tx('<div class="lanewrap">'+lanes+'</div><div id="comm"></div>');
+ setTimeout(function(){
+  var chips=document.querySelectorAll('.lanewrap .bchip');
+  for(var i=0;i<chips.length;i++){
+   var el=chips[i];
+   var r=+el.getAttribute('data-r');
+   if(r>=9)continue;
+   el.style.transitionDuration=(2.0+r*0.45)+'s';
+   el.style.left='calc(100% - 32px)';
+  }
+ },80);
+ var L=commentary(res,ctx,boats);
+ var i2=0;
+ function step(){
+  var c=$('comm');
+  if(c)c.insertAdjacentHTML('beforeend','<p>'+L[i2]+'</p>');
+  var t=$('textbox');
+  if(t)t.scrollTop=t.scrollHeight;
+  i2++;
+  if(i2<L.length)menu([{t:'▼',fn:step,c:'next'}]);
+  else menu([{t:'結果へ',c:'pri',fn:cb}]);
+ }
+ step();
+}
+function scrRaceResult(res,ctx,out,cb){
+ bg('bg_result');
+ var rows='',pos=0;
+ for(var i=0;i<res.order.length;i++){
+  var b=res.order[i];pos++;
+  var isAcc=res.acc&&res.acc.b===b;
+  var note=pos===1?'<b>'+res.kima+'</b>':isAcc?'<span class="warn">'+res.acc.type+'</span>':'';
+  rows+='<tr class="'+(b.isP?'me':'')+'"><td>'+(isAcc&&res.acc.dnf?'外':pos)+'</td><td>'+bcN(b.frame)+'</td><td class="tl">'+esc(b.name)+'</td><td><small>.'+two(b.stv)+'</small></td><td>'+note+'</td></tr>';
+ }
+ for(var j=0;j<res.fl.length;j++){
+  var fb=res.fl[j];
+  rows+='<tr class="'+(fb.isP?'me':'')+'"><td>欠</td><td>'+bcN(fb.frame)+'</td><td class="tl">'+esc(fb.name)+'</td><td></td><td><span class="warn">'+(fb.f?'F':'L')+'</span></td></tr>';
+ }
+ var sum='',mood='normal';
+ if(out){
+  if(out.f){sum='<p class="warn"><b>フライング失格…。</b>このまま帰郷となる。</p>';mood='tired';}
+  else if(out.l){sum='<p class="warn"><b>出遅れ失格…。</b></p>';mood='tired';}
+  else{
+   sum='<p>'+(out.dnf?'<span class="warn">着外（事故）</span>':(out.pos===1?'<span class="imp" style="font-size:16px">1着！！</span>':'<b>'+out.pos+'着</b>'))
+   +'　着順点 +'+out.pts+'　賞金 +'+fmtMan((out.pay||0)+(out.bonus||0))+'</p>';
+   if(out.acc&&!out.dnf)sum+='<p class="warn">'+out.acc.type+'により事故点15が付いた…。</p>';
+   if(out.dnf)sum+='<p class="warn">事故点10。'+(out.inj?'さらに<b>負傷</b>──途中帰郷だ…。':'')+'</p>';
+   mood=out.pos===1?'win':out.pos<=3?'happy':'normal';
+  }
+ }
+ if(G&&G.p)stage([{key:pKey(mood),name:G.p.name}]);
+ tx('<b>'+esc(ctx.name)+'　結果</b><table class="tbl"><tr class="hd"><td>着</td><td>枠</td><td class="tl">選手</td><td>ST</td><td>決まり手</td></tr>'+rows+'</table>'+sum);
+ menu([{t:'つぎへ',c:'pri',fn:cb}]);
+}
+
+/* ===== 初期化 ===== */
+function init(){
+ var m=$('menu');
+ if(m)m.addEventListener('click',function(e){
+  var b=e.target.closest?e.target.closest('button'):null;
+  if(!b||b.disabled)return;
+  var i=+b.getAttribute('data-i');
+  if(MFN[i])MFN[i]();
+ });
+ var t=$('textbox');
+ if(t)t.addEventListener('click',function(e){
+  var s=e.target.closest?e.target.closest('.segb'):null;
+  if(!s)return;
+  var sib=s.parentElement.querySelectorAll('.segb');
+  for(var i=0;i<sib.length;i++)sib[i].classList.remove('on');
+  s.classList.add('on');
+ });
+ scrTitle();
+}
+if(typeof window!=='undefined'&&!window.__TEIO_TEST&&typeof document!=='undefined'&&document.addEventListener){
+ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',init);
+ else init();
+}
+</script>
+</body>
+</html>
